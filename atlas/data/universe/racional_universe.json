@@ -54138,5 +54138,10 @@
     "symbol": "EVRL",
     "name": "Everli Global Holdings - Class A Common Stock",
     "type": "EQUITY"
+  },
+  {
+    "symbol": "AGXI",
+    "name": "Ace Green Holdings, Inc. - Common stock",
+    "type": "EQUITY"
   }
 ]
