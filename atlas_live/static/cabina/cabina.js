@@ -1802,7 +1802,28 @@ const UNIVERSO_POLL_MS = 60000;
 const CAPACITY_POLL_MS = 600000; // 10 min -- la capacidad cambia despacio
 const PATRON_HORARIO_POLL_MS = 600000; // 10 min -- cambia muy despacio (TTL backend 6h)
 
+// Modo solo Mercado (2026-12-07, pedido explícito: "quiero que quede andando
+// la sección mercado nomás", para bajar el costo de Railway): el menú muestra
+// solo Mercado y la Cabina consulta únicamente /api/mercado y la capacidad.
+// Para volver a la Cabina completa, poner false.
+const CABINA_SOLO_MERCADO = true;
+
+function initSoloMercado() {
+  document.querySelectorAll(".nav-item").forEach((btn) => {
+    if (btn.dataset.view !== "mercado") btn.style.display = "none";
+  });
+  setupSidebar();
+  activateView("mercado");
+  startMercadoPolling();
+  fetchCapacidad();
+  setInterval(fetchCapacidad, CAPACITY_POLL_MS);
+}
+
 function init() {
+  if (CABINA_SOLO_MERCADO) {
+    initSoloMercado();
+    return;
+  }
   setupSidebar();
   setupHistoricoTabs();
   activateView("inicio");

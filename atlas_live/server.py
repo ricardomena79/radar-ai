@@ -97,7 +97,11 @@ seed_import.import_all_seeds()
 # refresco, para que el primer ciclo ya vea el conocimiento completo.
 observation_recovery.import_all()
 
-scan_worker.start_background_refresh()
+# ATLAS_SCAN_WORKER_ENABLED (default encendido): el escaneo heredado (Radar
+# Explosivo / Memory Engine sobre Yahoo) solo alimenta Prediction Journal,
+# Exit Journal e Historial de explosiones. Apagarlo no afecta Mercado.
+if os.environ.get("ATLAS_SCAN_WORKER_ENABLED", "true").strip().lower() not in ("0", "false", "no", "off"):
+    scan_worker.start_background_refresh()
 
 # Worker del estudio histórico (2026-08-10): hilo de fondo gentil, en ESTE
 # mismo proceso (no un segundo servidor/scanner). Acumula evidencia de
