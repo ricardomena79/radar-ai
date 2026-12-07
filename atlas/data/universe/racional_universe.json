@@ -165,11 +165,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ADGI",
-    "name": "Adagio Therapeutics",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "ADI",
     "name": "Analog Devices, Inc.",
     "type": "EQUITY"
@@ -342,11 +337,6 @@
   {
     "symbol": "AKO.B",
     "name": "Embotelladora Andina",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "AL",
-    "name": "Air Lease Corporation",
     "type": "EQUITY"
   },
   {
@@ -540,11 +530,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ANZU",
-    "name": "ANZU SPECIAL ACQUISITION -A",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "AOA",
     "name": "iShares Core Aggressive Allocation ETF",
     "type": "ETF"
@@ -612,11 +597,6 @@
   {
     "symbol": "APLE",
     "name": "Apple Hospitality REIT, Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "APLS",
-    "name": "Apellis Pharmaceuticals Inc",
     "type": "EQUITY"
   },
   {
@@ -810,11 +790,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ASRT",
-    "name": "Assertio Holdings, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "ASTG",
     "name": "Leverage Shares 2X Long ASTS Daily ETF",
     "type": "ETF"
@@ -890,11 +865,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ATUS",
-    "name": "Altice USA, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "AU",
     "name": "AngloGold Ashanti Ltd.",
     "type": "EQUITY"
@@ -902,11 +872,6 @@
   {
     "symbol": "AUC",
     "name": "ATIF Holdings Ltd",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "AULT",
-    "name": "Ault Alliance Inc",
     "type": "EQUITY"
   },
   {
@@ -937,11 +902,6 @@
   {
     "symbol": "AVAV",
     "name": "AeroVironment Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "AVDL",
-    "name": "AVADEL PHARMACEUTICALS-ADR",
     "type": "EQUITY"
   },
   {
@@ -1215,11 +1175,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "BELT",
-    "name": "IShares Long-Term U.S. Equity Active ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "BEN",
     "name": "Franklin Resources Inc.",
     "type": "EQUITY"
@@ -1248,11 +1203,6 @@
     "symbol": "BFH",
     "name": "Alliance Data Systems Corp.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "BFK",
-    "name": "BlackRock Municipal Income Trust",
-    "type": "ETF"
   },
   {
     "symbol": "BFLY",
@@ -1325,11 +1275,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "BINI",
-    "name": "MULLEN AUTOMOTIVE INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "BIO",
     "name": "Bio-Rad Laboratories, Inc.",
     "type": "EQUITY"
@@ -1363,11 +1308,6 @@
     "symbol": "BITC",
     "name": "Bitwise Bitcoin Strategy Optimum Roll ETF",
     "type": "ETF"
-  },
-  {
-    "symbol": "BITF",
-    "name": "Bitfarms Ltd",
-    "type": "EQUITY"
   },
   {
     "symbol": "BITI",
@@ -1407,11 +1347,6 @@
   {
     "symbol": "BJDX",
     "name": "Bluejay Diagnostics Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "BK",
-    "name": "Bank of New York Mellon Corp., The",
     "type": "EQUITY"
   },
   {
@@ -1458,11 +1393,6 @@
     "symbol": "BLBD",
     "name": "Blue Bird Corp",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "BLCN",
-    "name": "Siren ETF Trust Siren Nasdaq NextGen ETF",
-    "type": "ETF"
   },
   {
     "symbol": "BLCO",
@@ -1675,11 +1605,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "BRY",
-    "name": "Berry Corp",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "BRZE",
     "name": "BRAZE, INC.",
     "type": "EQUITY"
@@ -1708,11 +1633,6 @@
     "symbol": "BSV",
     "name": "Short-Term Bond ETF Vanguard",
     "type": "ETF"
-  },
-  {
-    "symbol": "BTAI",
-    "name": "Bioxcel Therapeutics",
-    "type": "EQUITY"
   },
   {
     "symbol": "BTBT",
@@ -1840,18 +1760,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "BYDDY",
-    "name": "BYD CO LTD-UNSPONSORED ADR",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "BYND",
     "name": "Beyond Meat Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "BYON",
-    "name": "Overstock.com, Inc.",
     "type": "EQUITY"
   },
   {
@@ -2000,11 +1910,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "CCRD",
-    "name": "CoreCard Corp",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "CCU",
     "name": "Compania Cervecerias Unidas S.A.",
     "type": "EQUITY"
@@ -2093,16 +1998,6 @@
     "symbol": "CFINASDAQ",
     "name": "ETF Singular Acciones NASDAQ",
     "type": "ETF"
-  },
-  {
-    "symbol": "CFISP500",
-    "name": "ETF Singular S&P 500",
-    "type": "ETF"
-  },
-  {
-    "symbol": "CFLT",
-    "name": "Confluent, Inc",
-    "type": "EQUITY"
   },
   {
     "symbol": "CG",
@@ -2237,11 +2132,6 @@
   {
     "symbol": "CISO",
     "name": "CISO Global Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "CIVI",
-    "name": "CIVITAS RESOURCES INC",
     "type": "EQUITY"
   },
   {
@@ -2383,11 +2273,6 @@
     "symbol": "CNRG",
     "name": "SPDR S&P KENSHO CLEAN POWER",
     "type": "ETF"
-  },
-  {
-    "symbol": "CNXA",
-    "name": "Connexa Sports Technologies Inc",
-    "type": "EQUITY"
   },
   {
     "symbol": "CNXC",
@@ -2560,11 +2445,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "CPRX",
-    "name": "CATALYST PHARMACEUTICALS INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "CPS",
     "name": "Cooper-Standard Holdings Inc.",
     "type": "EQUITY"
@@ -2602,11 +2482,6 @@
   {
     "symbol": "CRH",
     "name": "CRH plc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "CRKN",
-    "name": "Crown Electrokinetics Corp",
     "type": "EQUITY"
   },
   {
@@ -2735,11 +2610,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "CTRA",
-    "name": "COTERRA ENERGY INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "CTRE",
     "name": "CareTrust REIT Inc",
     "type": "EQUITY"
@@ -2777,11 +2647,6 @@
   {
     "symbol": "CVEO",
     "name": "CIVEO CORP",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "CVGW",
-    "name": "Calavo Growers Inc",
     "type": "EQUITY"
   },
   {
@@ -2835,11 +2700,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "CYBR",
-    "name": "CyberArk Software, Ltd.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "CYH",
     "name": "Community Health Systems, Inc.",
     "type": "EQUITY"
@@ -2867,11 +2727,6 @@
   {
     "symbol": "DAVA",
     "name": "Endava PLC",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "DAWN",
-    "name": "DAY ONE BIOPHARMACEUTICALS I",
     "type": "EQUITY"
   },
   {
@@ -2975,18 +2830,8 @@
     "type": "ETF"
   },
   {
-    "symbol": "DEFI",
-    "name": "Tidal Commodities Trust I-Hashdex Bitcoin Futures Etf",
-    "type": "ETF"
-  },
-  {
     "symbol": "DELL",
     "name": "Dell Technologies Inc. - Class C Shares",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "DENN",
-    "name": "Dennys",
     "type": "EQUITY"
   },
   {
@@ -3170,11 +3015,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "DMNID",
-    "name": "Damon Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "DMXF",
     "name": "iShares ESG Advanced MSCI EAFE ETF",
     "type": "ETF"
@@ -3345,11 +3185,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "DWAC",
-    "name": "DIGITAL WORLD ACQUISITION CORP",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "DWX",
     "name": "SPDR S&P International Dividend ETF",
     "type": "ETF"
@@ -3385,33 +3220,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "EA",
-    "name": "Electronic Arts Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "EAGG",
     "name": "iShares ESG Aware US Aggregate Bond ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "EAOA",
-    "name": "ISHARES ESG AWARE AGGR ALLOC",
-    "type": "ETF"
-  },
-  {
-    "symbol": "EAOK",
-    "name": "iShares ESG Aware Conservative Allocation ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "EAOM",
-    "name": "iShares ESG Aware Moderate Allocation ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "EAOR",
-    "name": "ISHARES ESG AWARE GROW ALLOC",
     "type": "ETF"
   },
   {
@@ -3468,11 +3278,6 @@
     "symbol": "EDN",
     "name": "Empresa Distribuidora y Comercializadora Norte S.A.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "EDOC",
-    "name": "GL X TELEMEDICINE DIG HEALTH",
-    "type": "ETF"
   },
   {
     "symbol": "EDV",
@@ -3590,11 +3395,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ELP",
-    "name": "Companhia Paranaense de Energia",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "ELPC",
     "name": "Companhia Paranaense de Energia - ADR",
     "type": "EQUITY"
@@ -3607,11 +3407,6 @@
   {
     "symbol": "ELVR",
     "name": "SAYONA MINING LTD",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "ELY",
-    "name": "Callaway Golf Co",
     "type": "EQUITY"
   },
   {
@@ -3645,11 +3440,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "EMO.RT",
-    "name": "ClearBridge Energy Midstream Opportunity Fund Inc. - Right",
-    "type": "ETF"
-  },
-  {
     "symbol": "EMR",
     "name": "Emerson Electric Co.",
     "type": "EQUITY"
@@ -3665,18 +3455,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ENFY",
-    "name": "CHINA GREEN AGRICULTURE INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "ENIC",
     "name": "Enel Chile",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "ENOB",
-    "name": "ENOCHIAN BIOSCIENCES INC",
     "type": "EQUITY"
   },
   {
@@ -3775,11 +3555,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "EQR",
-    "name": "Equity Residential",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "EQT",
     "name": "EQT Corporation",
     "type": "EQUITY"
@@ -3797,11 +3572,6 @@
   {
     "symbol": "ERIE",
     "name": "Erie Indemnity Company",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "ERJ",
-    "name": "Embraer S.A.",
     "type": "EQUITY"
   },
   {
@@ -3858,11 +3628,6 @@
     "symbol": "ESTC",
     "name": "Elastic NV",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "ETCG",
-    "name": "GRAYSCALE ETHEREUM CLASSIC T",
-    "type": "ETF"
   },
   {
     "symbol": "ETH",
@@ -4075,11 +3840,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "EXAS",
-    "name": "Exact Sciences Corporation",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "EXE",
     "name": "Chesapeake Energy Corp",
     "type": "EQUITY"
@@ -4102,11 +3862,6 @@
   {
     "symbol": "EXPE",
     "name": "Expedia Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "EXPI",
-    "name": "eXp World Holdings Inc",
     "type": "EQUITY"
   },
   {
@@ -4147,11 +3902,6 @@
   {
     "symbol": "F",
     "name": "Ford Motor Co.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "FAAS",
-    "name": "DigiAsia Corp",
     "type": "EQUITY"
   },
   {
@@ -4222,11 +3972,6 @@
   {
     "symbol": "FDMT",
     "name": "4D Molecular Therapeutics Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "FDP",
-    "name": "Fresh Del Monte Produce Inc.",
     "type": "EQUITY"
   },
   {
@@ -4305,11 +4050,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "FI",
-    "name": "Fiserv, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "FICO",
     "name": "Fair Isaac Corp",
     "type": "EQUITY"
@@ -4343,11 +4083,6 @@
     "symbol": "FIVE",
     "name": "Five Below, Inc.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "FIVG",
-    "name": "Defiance Next Gen Connectivity ETF",
-    "type": "ETF"
   },
   {
     "symbol": "FIW",
@@ -4415,11 +4150,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "FM",
-    "name": "iShares Frontier and Select EM ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "FMS",
     "name": "Fresenius Medical Care AG & Co. KGAA",
     "type": "EQUITY"
@@ -4443,11 +4173,6 @@
     "symbol": "FNF",
     "name": "Fidelity National Financial, Inc.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "FNGB",
-    "name": "Microsectors Fang 3X Leveraged ETNs",
-    "type": "ETF"
   },
   {
     "symbol": "FNGD",
@@ -4660,23 +4385,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "GAZ",
-    "name": "IPATH SER B BBG NAT GAS TR",
-    "type": "ETF"
-  },
-  {
     "symbol": "GBDC",
     "name": "Golub Capital BDC Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "GBF",
-    "name": "iShares Government/Credit Bond ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "GBOX",
-    "name": "GreenBox POS",
     "type": "EQUITY"
   },
   {
@@ -4687,11 +4397,6 @@
   {
     "symbol": "GBX",
     "name": "Greenbrier Companies, Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "GCI",
-    "name": "Gannett Co., Inc.",
     "type": "EQUITY"
   },
   {
@@ -4925,11 +4630,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "GMET",
-    "name": "VanEck Green Metals ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "GMF",
     "name": "SPDR S&P EMERGING ASIA PACIF",
     "type": "ETF"
@@ -5047,11 +4747,6 @@
   {
     "symbol": "GPRO",
     "name": "GoPro, Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "GPS",
-    "name": "Gap, Inc., The",
     "type": "EQUITY"
   },
   {
@@ -5220,11 +4915,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "HBI",
-    "name": "Hanesbrands Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "HCA",
     "name": "HCA Holdings, Inc.",
     "type": "EQUITY"
@@ -5350,11 +5040,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "HLX",
-    "name": "Helix Energy Solutions Group, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "HMC",
     "name": "Honda Motor Co., Ltd.",
     "type": "EQUITY"
@@ -5367,11 +5052,6 @@
   {
     "symbol": "HNST",
     "name": "The Honest Company",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "HNUC",
-    "name": "Holtec Nuclear Corp",
     "type": "EQUITY"
   },
   {
@@ -5525,11 +5205,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "HVIIU",
-    "name": "Hennessy Capital Investment Corp VII",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "HWM",
     "name": "Howmet Aerospace Inc",
     "type": "EQUITY"
@@ -5565,19 +5240,9 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "HYMU",
-    "name": "IShares High Yield Muni Income Active  ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "HYS",
     "name": "Pimco 0-5 Year High Yield Corporate Bond Index ETF",
     "type": "ETF"
-  },
-  {
-    "symbol": "IAC",
-    "name": "InterActiveCorp",
-    "type": "EQUITY"
   },
   {
     "symbol": "IAG",
@@ -5620,16 +5285,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "IBDP",
-    "name": "ISHARES IBONDS DEC 2024 TERM",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBDQ",
-    "name": "ISHARES IBONDS DEC 2025 TERM",
-    "type": "ETF"
-  },
-  {
     "symbol": "IBDR",
     "name": "ISHARES IBONDS DEC 2026 TERM",
     "type": "ETF"
@@ -5665,16 +5320,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "IBHD",
-    "name": "iShares iBonds 2024 Term High Yield and Income ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBHE",
-    "name": "iShares iBonds 2025 Term High Yield and Income ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "IBHF",
     "name": "ISHARES IBOND 2026 HY & INC",
     "type": "ETF"
@@ -5697,16 +5342,6 @@
   {
     "symbol": "IBHJ",
     "name": "iShares iBonds 2030 Term High Yield and Income ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBIA",
-    "name": "iShares iBonds Oct 2024 Term TIPS ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBIB",
-    "name": "iShares iBonds Oct 2025 Term TIPS ETF",
     "type": "ETF"
   },
   {
@@ -5745,16 +5380,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "IBMM",
-    "name": "ISHARES IBONDS DEC 2024 TERM",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBMN",
-    "name": "ISHARES IBONDS DEC 2025 TERM",
-    "type": "ETF"
-  },
-  {
     "symbol": "IBMO",
     "name": "ISHARES IBONDS DEC 2026 TERM",
     "type": "ETF"
@@ -5783,16 +5408,6 @@
     "symbol": "IBRX",
     "name": "ImmunityBio Inc.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "IBTE",
-    "name": "iShares iBonds Dec 2024 Term Treasury ETF",
-    "type": "ETF"
-  },
-  {
-    "symbol": "IBTF",
-    "name": "ISHARES IBONDS DEC 2025 TERM",
-    "type": "ETF"
   },
   {
     "symbol": "IBTG",
@@ -6225,11 +5840,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "INPX",
-    "name": "INPIXON",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "INR",
     "name": "Infinity Natural Resources",
     "type": "EQUITY"
@@ -6310,11 +5920,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "IPG",
-    "name": "Interpublic Group of Companies, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "IPGP",
     "name": "IPG Photonics Corporation",
     "type": "EQUITY"
@@ -6328,11 +5933,6 @@
     "symbol": "IQLT",
     "name": "iShares MSCI InternationaL",
     "type": "ETF"
-  },
-  {
-    "symbol": "IRBT",
-    "name": "iRobot Corporation",
-    "type": "EQUITY"
   },
   {
     "symbol": "IRDM",
@@ -6805,11 +6405,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "JPMO",
-    "name": "YieldMax JPM Option Income Strategy ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "JPST",
     "name": "JPMorgan Ultra-Short Income ETF",
     "type": "ETF"
@@ -6832,11 +6427,6 @@
   {
     "symbol": "JXN",
     "name": "JACKSON FINANCIAL INC-A",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "K",
-    "name": "Kellogg Co.",
     "type": "EQUITY"
   },
   {
@@ -7045,11 +6635,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "KRMA",
-    "name": "Global X Conscious Companies ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "KRMN",
     "name": "Karman Holdings",
     "type": "EQUITY"
@@ -7165,11 +6750,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "LBRDA",
-    "name": "Liberty Broadband Corporation - Class A",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "LCID",
     "name": "Lucid Motors",
     "type": "EQUITY"
@@ -7188,11 +6768,6 @@
     "symbol": "LDEM",
     "name": "ISHARES ESG MSCI EM LEADERS",
     "type": "ETF"
-  },
-  {
-    "symbol": "LEG",
-    "name": "Leggett & Platt, Incorporated",
-    "type": "EQUITY"
   },
   {
     "symbol": "LEMB",
@@ -7242,16 +6817,6 @@
   {
     "symbol": "LI",
     "name": "Li Auto Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "LIFW",
-    "name": "MSP Recovery Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "LIFWW",
-    "name": "MSP RECOVERY INC. Warrants: 5/20/27",
     "type": "EQUITY"
   },
   {
@@ -7320,18 +6885,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "LOGC",
-    "name": "ContextLogic Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "LOGI",
     "name": "Logitech International SA",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "LOKVU",
-    "name": "Live Oak Acquisition Corp. V",
     "type": "EQUITY"
   },
   {
@@ -7357,11 +6912,6 @@
   {
     "symbol": "LPLA",
     "name": "LPL Financial Holdings Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "LPSN",
-    "name": "LivePerson, Inc.",
     "type": "EQUITY"
   },
   {
@@ -7455,11 +7005,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "LVHI",
-    "name": "FRANKLIN INTERNATIONAL LOW V",
-    "type": "ETF"
-  },
-  {
     "symbol": "LW",
     "name": "Lamb Weston Holdings Inc",
     "type": "EQUITY"
@@ -7532,11 +7077,6 @@
   {
     "symbol": "MARA",
     "name": "Marathon Digital",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MASI",
-    "name": "Masimo Corp",
     "type": "EQUITY"
   },
   {
@@ -7665,11 +7205,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "MEG",
-    "name": "Montrose Environmental Group, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MELI",
     "name": "MercadoLibre",
     "type": "EQUITY"
@@ -7780,11 +7315,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "MINM",
-    "name": "Minim Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MKC",
     "name": "McCormick & Company, Incorporated",
     "type": "EQUITY"
@@ -7820,11 +7350,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "MMC",
-    "name": "Marsh & McLennan Companies, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MMM",
     "name": "3M Company",
     "type": "EQUITY"
@@ -7837,11 +7362,6 @@
   {
     "symbol": "MNDY",
     "name": "Monday.com Ltd",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MNMD",
-    "name": "Mind Medicine (MindMed) Inc",
     "type": "EQUITY"
   },
   {
@@ -7872,11 +7392,6 @@
   {
     "symbol": "MOD",
     "name": "Modine Manufacturing Co",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MODG",
-    "name": "Callaway Golf Co",
     "type": "EQUITY"
   },
   {
@@ -7917,11 +7432,6 @@
   {
     "symbol": "MPC",
     "name": "Marathon Petroleum Corporation",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MPW",
-    "name": "Medical Properties Trust Inc.",
     "type": "EQUITY"
   },
   {
@@ -8015,16 +7525,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "MSPR",
-    "name": "MSP Recovery Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MSPRW",
-    "name": "MSP RECOVERY INC. Warrants: 5/20/27",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MST",
     "name": "Defiance Leveraged Long+Income MSTR ETF",
     "type": "ETF"
@@ -8105,11 +7605,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "MTSR",
-    "name": "Metsera Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MTUM",
     "name": "iShares MSCI USA Momentum Factor",
     "type": "ETF"
@@ -8135,18 +7630,8 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "MULN",
-    "name": "MULLEN AUTOMOTIVE INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "MUR",
     "name": "Murphy Oil Corporation",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "MURA",
-    "name": "MURAL ONCOLOGY PLC",
     "type": "EQUITY"
   },
   {
@@ -8360,11 +7845,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "NGD",
-    "name": "New Gold, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "NGG",
     "name": "National Grid plc",
     "type": "EQUITY"
@@ -8372,11 +7852,6 @@
   {
     "symbol": "NHI",
     "name": "National Health Investors Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "NHICU",
-    "name": "NewHold Investment Corp. III",
     "type": "EQUITY"
   },
   {
@@ -8510,11 +7985,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "NSA",
-    "name": "National Storage Affiliates",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "NSAI",
     "name": "NorthStrive Acquisition Corp",
     "type": "EQUITY"
@@ -8527,11 +7997,6 @@
   {
     "symbol": "NSIT",
     "name": "Insight Enterprises Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "NSRGY",
-    "name": "Nestle",
     "type": "EQUITY"
   },
   {
@@ -8740,11 +8205,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "OCEA",
-    "name": "OCEAN BIOMEDICAL INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "OCGN",
     "name": "Ocugen Inc",
     "type": "EQUITY"
@@ -8830,11 +8290,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "OLPX",
-    "name": "Olaplex Holdings, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "OMAB",
     "name": "Grupo Aeroportuario Centro Norte",
     "type": "EQUITY"
@@ -8907,11 +8362,6 @@
   {
     "symbol": "ORCL",
     "name": "Oracle Corp.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "ORGN",
-    "name": "Origin Materials, Inc.",
     "type": "EQUITY"
   },
   {
@@ -9080,11 +8530,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "PBRA",
-    "name": "Petróleo Brasileiro Petrobras A-Shares",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "PBT",
     "name": "PERMIAN BASIN ROYALTY TRUST",
     "type": "EQUITY"
@@ -9137,11 +8582,6 @@
   {
     "symbol": "PDO",
     "name": "PIMCO DYNAMIC INCOME OPPORT",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "PECR",
-    "name": "Peace Acquisition Corp",
     "type": "EQUITY"
   },
   {
@@ -9215,11 +8655,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "PGRE",
-    "name": "Paramount Group, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "PGX",
     "name": "Preferred ETF PowerShares",
     "type": "ETF"
@@ -9278,11 +8713,6 @@
     "symbol": "PII",
     "name": "Polaris Industries Inc.",
     "type": "EQUITY"
-  },
-  {
-    "symbol": "PIN",
-    "name": "Invesco India ETF",
-    "type": "ETF"
   },
   {
     "symbol": "PINS",
@@ -9372,11 +8802,6 @@
   {
     "symbol": "PNNT",
     "name": "Pennant Park Investment Corp",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "POAHY.OLD",
-    "name": "PORSCHE AUTOMOBIL-UNSP ADR",
     "type": "EQUITY"
   },
   {
@@ -9473,11 +8898,6 @@
     "symbol": "PSQ",
     "name": "Short QQQ ProShares",
     "type": "ETF"
-  },
-  {
-    "symbol": "PSTG",
-    "name": "Pure Storage, Inc.",
-    "type": "EQUITY"
   },
   {
     "symbol": "PSX",
@@ -9650,11 +9070,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "QRTEA",
-    "name": "Qurate Retail, Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "QRVO",
     "name": "Qorvo, Inc.",
     "type": "EQUITY"
@@ -9690,16 +9105,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "QVCGA",
-    "name": "Qurate Retail, Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "QVCGP",
-    "name": "QVC Group Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "QYLD",
     "name": "Global X NASDAQ 100 Covered Call ETF",
     "type": "ETF"
@@ -9722,11 +9127,6 @@
   {
     "symbol": "RBLX",
     "name": "Roblox",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "RBOT",
-    "name": "Vicarious Surgical Inc",
     "type": "EQUITY"
   },
   {
@@ -9795,18 +9195,8 @@
     "type": "ETF"
   },
   {
-    "symbol": "RENB",
-    "name": "ENOCHIAN BIOSCIENCES INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "REPX",
     "name": "RILEY EXPLORATION PERMIAN IN",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "REVG",
-    "name": "REV Group Inc.",
     "type": "EQUITY"
   },
   {
@@ -10010,11 +9400,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "RVYL",
-    "name": "GreenBox POS",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "RWAY",
     "name": "RUNWAY GROWTH FINANCE CORP .",
     "type": "EQUITY"
@@ -10090,11 +9475,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "SAI",
-    "name": "SAI.TECH Global Corp",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SAIH",
     "name": "SAI.TECH Global Corp",
     "type": "EQUITY"
@@ -10115,11 +9495,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "SAND",
-    "name": "Sandstorm Gold Ltd.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SAP",
     "name": "SAP SE",
     "type": "EQUITY"
@@ -10127,16 +9502,6 @@
   {
     "symbol": "SATL",
     "name": "Satellogic Inc - A",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SATS",
-    "name": "EchoStar Corp.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SAVA",
-    "name": "Cassava Sciences Inc",
     "type": "EQUITY"
   },
   {
@@ -10315,21 +9680,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "SEVCD",
-    "name": "SONO GROUP N.V.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SEVCF",
-    "name": "SONO GROUP N.V.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SEVCQ",
-    "name": "SONO GROUP N.V.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SEZL",
     "name": "Sezzle Inc",
     "type": "EQUITY"
@@ -10372,11 +9722,6 @@
   {
     "symbol": "SGML",
     "name": "SIGMA LITHIUM CORP",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SGMO",
-    "name": "Sangamo Therapeutics, Inc.",
     "type": "EQUITY"
   },
   {
@@ -10490,11 +9835,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "SIXG",
-    "name": "Defiance Connective Technologies ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "SIZE",
     "name": "iShares MSCI USA Size Factor ETF",
     "type": "ETF"
@@ -10515,11 +9855,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "SKLZ",
-    "name": "Skillz Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SKT",
     "name": "Tanger Factory Outlet Centers Inc.",
     "type": "EQUITY"
@@ -10527,11 +9862,6 @@
   {
     "symbol": "SKYA",
     "name": "SkyAI",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SKYT",
-    "name": "SKYWATER TECHNOLOGY INC",
     "type": "EQUITY"
   },
   {
@@ -10665,11 +9995,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "SMLR",
-    "name": "SEMLER SCIENTIFIC INC",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SMLV",
     "name": "SPDR SSGA US Small Cap Low Volatility Index ETF",
     "type": "ETF"
@@ -10727,16 +10052,6 @@
   {
     "symbol": "SNAP",
     "name": "Snap Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SNBR",
-    "name": "Sleep Number Corporation",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SNCR",
-    "name": "Synchronoss Technologies, Inc.",
     "type": "EQUITY"
   },
   {
@@ -10807,11 +10122,6 @@
   {
     "symbol": "SOFI",
     "name": "SoFi Technologies",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "SOL",
-    "name": "Emeren Group Ltd",
     "type": "EQUITY"
   },
   {
@@ -10960,11 +10270,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "SPLG",
-    "name": "SPDR Portfolio Large Cap ETF",
-    "type": "ETF"
-  },
-  {
     "symbol": "SPLV",
     "name": "S&P 500 Low Volatility ETF PowerShares",
     "type": "ETF"
@@ -10983,11 +10288,6 @@
     "symbol": "SPMO",
     "name": "Invesco S&P 500 Momentum ETF",
     "type": "ETF"
-  },
-  {
-    "symbol": "SPNS",
-    "name": "Sapiens International Corporation N.V.",
-    "type": "EQUITY"
   },
   {
     "symbol": "SPOK",
@@ -11145,11 +10445,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "SSSS",
-    "name": "SuRo Capital Corp",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "STAG",
     "name": "STAG Industrial, Inc.",
     "type": "EQUITY"
@@ -11290,11 +10585,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "SWIN",
-    "name": "Solowin Holdings Ltd",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "SWK",
     "name": "Stanley Black & Decker, Inc.",
     "type": "EQUITY"
@@ -11345,11 +10635,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "TALK",
-    "name": "Talkspace Inc",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "TALO",
     "name": "Talos Energy Inc.",
     "type": "EQUITY"
@@ -11382,11 +10667,6 @@
   {
     "symbol": "TBI",
     "name": "TrueBlue Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "TBPH",
-    "name": "Theravance Biopharma Inc",
     "type": "EQUITY"
   },
   {
@@ -11460,11 +10740,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "TEF",
-    "name": "Telefónica, S.A.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "TEI",
     "name": "TEMPLETON EMERG MKTS INC FD",
     "type": "EQUITY"
@@ -11492,11 +10767,6 @@
   {
     "symbol": "TER",
     "name": "Teradyne Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "TERN",
-    "name": "TERNS PHARMACEUTICALS INC",
     "type": "EQUITY"
   },
   {
@@ -11560,11 +10830,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "THS",
-    "name": "TreeHouse Foods, Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "TIGR",
     "name": "UP Fintech Holding Limited",
     "type": "EQUITY"
@@ -11578,16 +10843,6 @@
     "symbol": "TIPX",
     "name": "SPDR BBG BARC 1-10YR TIPS",
     "type": "ETF"
-  },
-  {
-    "symbol": "TIVC",
-    "name": "Tivic Health Systems Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "TIXT",
-    "name": "TELUS INTERNATIONAL CDA INC",
-    "type": "EQUITY"
   },
   {
     "symbol": "TJGC",
@@ -11606,11 +10861,6 @@
   },
   {
     "symbol": "TKO",
-    "name": "World Wrestling Entertainment Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "TKO.OLD",
     "name": "World Wrestling Entertainment Inc.",
     "type": "EQUITY"
   },
@@ -11720,11 +10970,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "TPH",
-    "name": "TRI Pointe Homes Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "TPL",
     "name": "Texas Pacific Land Trust",
     "type": "EQUITY"
@@ -11807,11 +11052,6 @@
   {
     "symbol": "TRU",
     "name": "TransUnion",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "TRUE.OLD",
-    "name": "TrueCar, Inc.",
     "type": "EQUITY"
   },
   {
@@ -11955,11 +11195,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "TWO",
-    "name": "Two Harbors Investment Corp.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "TWST",
     "name": "Twist Bioscience Corp",
     "type": "EQUITY"
@@ -12038,11 +11273,6 @@
     "symbol": "UCO",
     "name": "ProShares Ultra Bloomberg Crude Oil",
     "type": "ETF"
-  },
-  {
-    "symbol": "UDMY",
-    "name": "UDEMY, INC.",
-    "type": "EQUITY"
   },
   {
     "symbol": "UDOW",
@@ -12258,11 +11488,6 @@
     "symbol": "UTF",
     "name": "Cohen & Steers Infrastructure Fund, Inc",
     "type": "ETF"
-  },
-  {
-    "symbol": "UTF.RT",
-    "name": "Cohen & Steers Infrastructure Fund Inc",
-    "type": "EQUITY"
   },
   {
     "symbol": "UTHR",
@@ -12695,16 +11920,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "VRMWW",
-    "name": "VROOM EQUITY WTS",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "VRNA",
-    "name": "VERONA PHARMA PLC - ADR",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "VRNS",
     "name": "Varonis Systems, Inc.",
     "type": "EQUITY"
@@ -12737,11 +11952,6 @@
   {
     "symbol": "VSAT",
     "name": "ViaSat, Inc.",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "VSCO",
-    "name": "Victoria's Secret & Co",
     "type": "EQUITY"
   },
   {
@@ -13450,11 +12660,6 @@
     "type": "ETF"
   },
   {
-    "symbol": "YMAB",
-    "name": "Y-mAbs Therapeutics Inc.",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "YMAG",
     "name": "YieldMax Magnificent 7 Fund of Option Income ETFs",
     "type": "ETF"
@@ -13525,11 +12730,6 @@
     "type": "EQUITY"
   },
   {
-    "symbol": "ZENV",
-    "name": "ZENVIA INC - A",
-    "type": "EQUITY"
-  },
-  {
     "symbol": "ZETA",
     "name": "Zeta Global Holdings Corp.",
     "type": "EQUITY"
@@ -13577,11 +12777,6 @@
   {
     "symbol": "ZYME",
     "name": "Zymeworks Inc",
-    "type": "EQUITY"
-  },
-  {
-    "symbol": "ZYXI",
-    "name": "Zynex Inc",
     "type": "EQUITY"
   },
   {
