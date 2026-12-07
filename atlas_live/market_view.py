@@ -414,6 +414,10 @@ SPARK_ENABLED = _env_bool("ATLAS_MERCADO_SPARK_ENABLED", True)
 SPARK_TTL_SECONDS = _env_float("ATLAS_MERCADO_SPARK_TTL_SECONDS", 120.0)
 SPARK_POINTS = int(_env_float("ATLAS_MERCADO_SPARK_POINTS", 40))
 SPARK_BATCH = 20
+SPARK_HISTORY_POINTS = int(_env_float("ATLAS_MERCADO_SPARK_HISTORY_POINTS", 30))
+LIVE_TICKS_MAX = int(_env_float("ATLAS_MERCADO_LIVE_TICKS", 40))
+_live_ticks_lock = threading.Lock()
+_live_ticks: Dict[str, Deque[float]] = {}
 SPARK_URL = "https://query1.finance.yahoo.com/v7/finance/spark"
 _spark_lock = threading.Lock()
 _spark_cache: Dict[str, Tuple[float, List[float]]] = {}
@@ -458,9 +462,31 @@ def _fetch_spark(symbols: List[str]) -> Dict[str, List[float]]:
     return out
 
 
+def _record_tick(symbol: str, price: float) -> None:
+    """Agrega un punto al tramo en vivo del gráfico, solo si el precio cambió."""
+    with _live_ticks_lock:
+        dq = _live_ticks.setdefault(symbol, deque(maxlen=LIVE_TICKS_MAX))
+        if not dq or dq[-1] != price:
+            dq.append(price)
+
+
+def _compose_sparkline(symbol: str) -> Optional[List[float]]:
+    """Gráfico de la fila: el día en tramos de 5 minutos como contexto y, a
+    continuación, cada cambio de precio en vivo (un punto por cambio), para
+    que la punta se mueva con el valor."""
+    with _spark_lock:
+        hit = _spark_cache.get(symbol)
+    history = list(hit[1]) if hit else []
+    with _live_ticks_lock:
+        ticks = list(_live_ticks.get(symbol, []))
+    points = (_downsample(history, SPARK_HISTORY_POINTS) + ticks) if ticks else history
+    return points if len(points) >= 2 else None
+
+
 def _attach_spark(rows: List[Dict[str, Any]]) -> None:
-    """Pone el gráfico del día en las filas mostradas (cache + Yahoo). Si no
-    hay intradía para un símbolo, la fila conserva el gráfico armado en vivo."""
+    """Pone el gráfico en las filas mostradas (intradía cacheado + puntos en
+    vivo). Si no hay ni intradía ni puntos en vivo, la fila conserva el
+    gráfico que ya traía."""
     if not SPARK_ENABLED or not rows:
         return
     now = time.monotonic()
@@ -474,15 +500,88 @@ def _attach_spark(rows: List[Dict[str, Any]]) -> None:
             for sym in missing:
                 if sym in fetched:
                     _spark_cache[sym] = (now, fetched[sym])
-    with _spark_lock:
-        for r in rows:
-            hit = _spark_cache.get(r["symbol"])
-            if not hit:
-                continue
-            points = list(hit[1])
-            if r.get("price") is not None and r.get("data_status") == "FRESCO" and points[-1] != r["price"]:
-                points.append(r["price"])
+    for r in rows:
+        if r.get("price") is not None and r.get("data_status") == "FRESCO":
+            _record_tick(r["symbol"], r["price"])
+        points = _compose_sparkline(r["symbol"])
+        if points:
             r["sparkline"] = points
+
+
+# Carril rápido (2026-12-07, pedido explícito: "quiero que el gráfico se
+# mueva instantáneamente con el valor"). El ciclo completo reutiliza cada
+# cotización de Yahoo hasta 90 s para no castigar a Yahoo con ~11.000
+# símbolos; este hilo aparte pide cada `FAST_SECONDS` solo las filas que se
+# muestran (una consulta por lote) y actualiza precio, cambio % y gráfico de
+# esas filas en el snapshot. Solo en premarket, regular y after-hours (de
+# noche Yahoo no entrega precios nuevos).
+FAST_ENABLED = _env_bool("ATLAS_MERCADO_FAST_ENABLED", True)
+FAST_SECONDS = _env_float("ATLAS_MERCADO_FAST_SECONDS", 3.0)
+FAST_SESSIONS = ("premarket", "regular", "afterhours")
+_fast_thread: Optional[threading.Thread] = None
+
+
+def _fast_refresh_once() -> int:
+    """Refresca las filas mostradas con una consulta a Yahoo. Devuelve cuántas
+    filas recibieron un precio fresco. Nunca lanza."""
+    if yahoo_shared_pause.is_paused():
+        return 0
+    with _state_lock:
+        symbols = [r["symbol"] for r in (_snapshot.get("rows") or []) if r.get("price") is not None]
+    if not symbols:
+        return 0
+    try:
+        quotes = YahooFinanceLiveProvider().get_quotes_batch(symbols)
+    except RateLimitError:
+        yahoo_shared_pause.trigger()
+        return 0
+    except Exception:
+        return 0
+    now_utc = datetime.now(timezone.utc)
+    fetched_at = time.monotonic()
+    with _yahoo_cache_lock:
+        for q in quotes:
+            _yahoo_quote_cache[q.symbol] = (fetched_at, q)
+    by_symbol = {q.symbol: q for q in quotes}
+    updated = 0
+    with _state_lock:
+        for r in _snapshot.get("rows") or []:
+            q = by_symbol.get(r["symbol"])
+            if q is None or q.last_price is None or not es_fresco_independiente(q, now_utc):
+                continue
+            price = q.last_price
+            r["price"] = price
+            if r.get("change_pct") is not None and q.change_percent is not None:
+                r["change_pct"] = q.change_percent
+                base = price / (1 + q.change_percent / 100) if q.change_percent > -100 else None
+                r["change_abs"] = round(price - base, 4) if base else r.get("change_abs")
+            ts = q.timestamp if q.timestamp.tzinfo else q.timestamp.replace(tzinfo=timezone.utc)
+            r["data_age_seconds"] = round((now_utc - ts).total_seconds(), 1)
+            r["data_status"] = "FRESCO"
+            r["price_is_stale"] = False
+            _record_tick(r["symbol"], price)
+            points = _compose_sparkline(r["symbol"])
+            if points:
+                r["sparkline"] = points
+            updated += 1
+        if updated:
+            _snapshot["fast_updated_at"] = _now_iso()
+    return updated
+
+
+def _fast_loop() -> None:
+    while not _stop.is_set():
+        try:
+            session = market_hours.get_session()
+        except Exception:
+            session = None
+        if FAST_ENABLED and session in FAST_SESSIONS:
+            try:
+                _fast_refresh_once()
+            except Exception:
+                pass
+        if _stop.wait(FAST_SECONDS):
+            break
 
 
 def _fetch_yahoo_chunk(symbols: List[str]) -> Dict[str, Any]:
@@ -938,6 +1037,10 @@ def start_market_view() -> None:
     _stop.clear()
     _thread = threading.Thread(target=_loop, daemon=True, name="market_view")
     _thread.start()
+    global _fast_thread
+    if FAST_ENABLED and _fast_thread is None:
+        _fast_thread = threading.Thread(target=_fast_loop, daemon=True, name="market_view_fast")
+        _fast_thread.start()
 
 
 def request_stop() -> None:

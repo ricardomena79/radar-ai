@@ -17,10 +17,13 @@ from atlas.data.universe.universe import Asset
 def _yahoo_compartido_limpio(monkeypatch):
     mv._reset_yahoo_shared_state()
     mv._spark_cache.clear()
+    mv._live_ticks.clear()
+    mv._live_ticks.clear()
     monkeypatch.setattr(mv, "_fetch_spark", lambda symbols: {})  # nunca red real en tests
     yield
     mv._reset_yahoo_shared_state()
     mv._spark_cache.clear()
+    mv._live_ticks.clear()
 
 
 class _FakeQuote:
