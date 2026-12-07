@@ -563,6 +563,7 @@ async function fetchMercado() {
     // mostrando el último snapshot conocido, con su antigüedad real.
   }
   renderMercado();
+  renderMercado2();
 }
 
 function _mercadoAgeLabel(generatedAtIso) {
@@ -642,7 +643,11 @@ function renderMercado() {
     return;
   }
 
-  listEl.innerHTML = filtered.map((r) => {
+  listEl.innerHTML = _mercadoRowsHtml(filtered);
+}
+
+function _mercadoRowsHtml(rows) {
+  return rows.map((r) => {
     const isUp = (r.change_pct ?? 0) >= 0;
     const priceText = r.price != null ? r.price.toFixed(2) : "--";
     let pctClass = "";
@@ -674,6 +679,31 @@ function renderMercado() {
         ${_sparklineSvg(r.sparkline, isUp)}
       </div>`;
   }).join("");
+}
+
+/* Mercado 2 (2026-12-07): las que suben más que el umbral (default +500%)
+ * salen del ranking principal y se muestran acá, con la misma vista. Vienen en
+ * la misma respuesta de /api/mercado (`rows_mercado2`), sin consultas extra. */
+let _mercado2Search = "";
+
+function renderMercado2() {
+  const listEl = document.getElementById("mercado2-list");
+  const metaEl = document.getElementById("mercado2-meta");
+  if (!listEl || !metaEl) return;
+  const rows = _mercado.rows_mercado2 || [];
+  const umbral = _mercado.mercado2_umbral_pct != null ? _mercado.mercado2_umbral_pct : 500;
+  metaEl.textContent = `${rows.length} con cambio sobre +${umbral}% · ${_mercadoAgeLabel(_mercado.generated_at)}`;
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty-state small">Ninguna acción supera +${umbral}% ahora.</div>`;
+    return;
+  }
+  const q = _mercado2Search.trim().toUpperCase();
+  const filtered = q
+    ? rows.filter((r) => r.symbol.toUpperCase().includes(q) || (r.name || "").toUpperCase().includes(q))
+    : rows;
+  listEl.innerHTML = filtered.length
+    ? _mercadoRowsHtml(filtered)
+    : `<div class="empty-state small">Sin resultados para "${_mercado2Search}".</div>`;
 }
 
 function startMercadoPolling() {
@@ -1810,11 +1840,18 @@ const CABINA_SOLO_MERCADO = true;
 
 function initSoloMercado() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    if (btn.dataset.view !== "mercado") btn.style.display = "none";
+    if (btn.dataset.view !== "mercado" && btn.dataset.view !== "mercado-2") btn.style.display = "none";
   });
   setupSidebar();
   activateView("mercado");
   startMercadoPolling();
+  const m2Search = document.getElementById("mercado2-search");
+  if (m2Search) {
+    m2Search.addEventListener("input", () => {
+      _mercado2Search = m2Search.value;
+      renderMercado2();
+    });
+  }
   fetchCapacidad();
   setInterval(fetchCapacidad, CAPACITY_POLL_MS);
 }

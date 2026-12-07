@@ -90,6 +90,11 @@ SPARKLINE_MAX_POINTS = int(_env_float("ATLAS_MARKET_VIEW_SPARKLINE_POINTS", 60))
 # se calcula (el universo completo se sigue resolviendo, cacheando y
 # auditando tal cual).
 MERCADO_TOP_N = int(_env_float("ATLAS_MERCADO_TOP_N", 100))
+# Mercado 2 (2026-12-07, pedido explícito): las que suben más que este umbral
+# salen del ranking principal y se muestran aparte, para no perderlas de vista.
+# Casi siempre son cierres anteriores sin ajustar por un reverse split en
+# Yahoo (ej. PBK: cierre 0,08 vs precio 1,93 => +2.240%), no movimientos reales.
+MERCADO2_UMBRAL_PCT = _env_float("ATLAS_MERCADO2_UMBRAL_PCT", 500.0)
 
 # Plausibilidad de previous_close (2026-09-22, autorizado explícitamente --
 # caso real VWAV: Tradier devolvió prevclose=$0,31 en vez de ~$6,20,
@@ -159,6 +164,8 @@ _snapshot: Dict[str, Any] = {
     "cycle_duration_s": None,
     "session_at_generation": None,
     "rows": [],
+    "rows_mercado2": [],
+    "mercado2_umbral_pct": MERCADO2_UMBRAL_PCT,
     "total_universe": 0,
     "resueltos": 0,
     "frescos": 0,
@@ -527,7 +534,8 @@ def _fast_refresh_once() -> int:
     if yahoo_shared_pause.is_paused():
         return 0
     with _state_lock:
-        symbols = [r["symbol"] for r in (_snapshot.get("rows") or []) if r.get("price") is not None]
+        shown = (_snapshot.get("rows") or []) + (_snapshot.get("rows_mercado2") or [])
+        symbols = [r["symbol"] for r in shown if r.get("price") is not None]
     if not symbols:
         return 0
     try:
@@ -545,7 +553,7 @@ def _fast_refresh_once() -> int:
     by_symbol = {q.symbol: q for q in quotes}
     updated = 0
     with _state_lock:
-        for r in _snapshot.get("rows") or []:
+        for r in (_snapshot.get("rows") or []) + (_snapshot.get("rows_mercado2") or []):
             q = by_symbol.get(r["symbol"])
             if q is None or q.last_price is None or not es_fresco_independiente(q, now_utc):
                 continue
@@ -943,11 +951,15 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # es exclusivamente FRESCO>STALE>SIN_DATO + change_pct DESC (arriba),
     # nunca volumen/predicción/score. El corte es solo de PRESENTACIÓN:
     # no cambia el fallback, el resolver, ni los conteos de auditoría.
+    rows_mercado2 = [r for r in rows if r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT]
+    rows = [r for r in rows if not (r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT)]
     rows = rows[:MERCADO_TOP_N]
     for i, r in enumerate(rows, start=1):
         r["rank"] = i
+    for i, r in enumerate(rows_mercado2, start=1):
+        r["rank"] = i
     try:
-        _attach_spark(rows)
+        _attach_spark(rows + rows_mercado2)
     except Exception:
         pass  # el gráfico es solo presentación: nunca puede tumbar el ciclo de Mercado
 
@@ -957,6 +969,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         _snapshot["cycle_duration_s"] = duration
         _snapshot["session_at_generation"] = session_now
         _snapshot["rows"] = rows
+        _snapshot["rows_mercado2"] = rows_mercado2
         _snapshot["total_universe"] = len(originals)
         _snapshot["resueltos"] = frescos + stale_cache
         _snapshot["frescos"] = frescos

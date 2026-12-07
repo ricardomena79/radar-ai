@@ -30,6 +30,7 @@
     <nav id="sidebar-nav">
       <button class="nav-item active" data-view="inicio"><span class="nav-icon">🏠</span>Inicio</button>
       <button class="nav-item" data-view="mercado"><span class="nav-icon">📈</span>Mercado</button>
+      <button class="nav-item" data-view="mercado-2"><span class="nav-icon">⚠️</span>Mercado 2</button>
       <button class="nav-item" data-view="etfs-normales"><span class="nav-icon">📦</span>ETFs Normales</button>
       <button class="nav-item" data-view="microcap"><span class="nav-icon">🪙</span>Microcap</button>
       <button class="nav-item" data-view="volumen"><span class="nav-icon">📊</span>Volumen</button>
@@ -91,6 +92,21 @@
         <div class="panel panel-full">
           <input type="text" id="mercado-search" class="mercado-search" placeholder="Buscar símbolo...">
           <div id="mercado-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+        </div>
+      </section>
+
+      <!-- ================= MERCADO 2 (2026-12-07, pedido explícito) -- las
+           que suben más que el umbral (+500% por defecto) salen del ranking
+           principal y se ven acá, para no perderlas de vista. ================= -->
+      <section id="view-mercado-2" class="view">
+        <div class="view-head">
+          <div class="eyebrow">Cambios extremos, fuera del ranking principal</div>
+          <h1>Mercado 2</h1>
+          <div class="view-sub" id="mercado2-meta">acciones con cambio sobre +500%</div>
+        </div>
+        <div class="panel panel-full">
+          <input type="text" id="mercado2-search" class="mercado-search" placeholder="Buscar símbolo...">
+          <div id="mercado2-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
         </div>
       </section>
 

@@ -1355,3 +1355,23 @@ def test_symbols_override_limita_el_universo_del_ciclo(monkeypatch):
     snap = mv.get_market_snapshot()
     assert snap["total_universe"] == 2
     assert {r["symbol"] for r in snap["rows"]} == {"AAA", "CCC"}
+
+
+# --- Mercado 2 (2026-12-07): cambios sobre el umbral salen del ranking principal ---
+
+def test_mercado2_separa_los_cambios_sobre_el_umbral(monkeypatch):
+    mv._last_known_by_symbol.clear()
+    quotes = {
+        "AAA": _FakeQuote("AAA", 10.0, 12.0),
+        "BBB": _FakeQuote("BBB", 1.93, 2240.0),
+        "CCC": _FakeQuote("CCC", 4.0, 600.0),
+        "DDD": _FakeQuote("DDD", 5.0, 499.0),
+    }
+    _patch(monkeypatch, ["AAA", "BBB", "CCC", "DDD"], quotes)
+    mv.run_market_cycle_once()
+    snap = mv.get_market_snapshot()
+    assert [r["symbol"] for r in snap["rows"]] == ["DDD", "AAA"]
+    assert [r["symbol"] for r in snap["rows_mercado2"]] == ["BBB", "CCC"]
+    assert [r["rank"] for r in snap["rows_mercado2"]] == [1, 2]
+    assert snap["mercado2_umbral_pct"] == 500.0
+    assert snap["total_universe"] == 4  # los conteos siguen siendo del universo completo

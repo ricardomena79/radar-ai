@@ -105,9 +105,10 @@ class _Q:
         self.timestamp = datetime.now(timezone.utc) - timedelta(seconds=age_s)
 
 
-def _snapshot_con(rows):
+def _snapshot_con(rows, mercado2=None):
     with mv._state_lock:
         mv._snapshot["rows"] = rows
+        mv._snapshot["rows_mercado2"] = mercado2 or []
 
 
 def test_carril_rapido_actualiza_precio_cambio_y_grafico(monkeypatch):
@@ -161,3 +162,17 @@ def test_carril_rapido_respeta_la_pausa_y_activa_la_pausa_si_hay_rate_limit(monk
     assert mv._fast_refresh_once() == 0 and mv._yahoo_blocked()
     assert mv._fast_refresh_once() == 0
     assert len(calls) == 1                                       # en pausa no vuelve a consultar
+
+
+def test_carril_rapido_tambien_actualiza_mercado2(monkeypatch):
+    class _P:
+        def get_quotes_batch(self, syms):
+            return [_Q("AAA", 11.0, 10.0), _Q("ZZZ", 2.0, 2300.0)]
+
+    monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _P)
+    _snapshot_con(
+        [{"symbol": "AAA", "price": 10.0, "change_pct": 0.0, "data_status": "STALE", "sparkline": []}],
+        [{"symbol": "ZZZ", "price": 1.9, "change_pct": 2200.0, "data_status": "STALE", "sparkline": []}],
+    )
+    assert mv._fast_refresh_once() == 2
+    assert mv._snapshot["rows_mercado2"][0]["price"] == 2.0
