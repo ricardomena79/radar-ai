@@ -54133,5 +54133,10 @@
     "symbol": "SUPA",
     "name": "Superplanet, Inc. - Common Stock",
     "type": "EQUITY"
+  },
+  {
+    "symbol": "EVRL",
+    "name": "Everli Global Holdings - Class A Common Stock",
+    "type": "EQUITY"
   }
 ]
