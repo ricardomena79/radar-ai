@@ -54093,5 +54093,45 @@
     "symbol": "ZYBT",
     "name": "Zhengye Biotechnology Holding Limited Class A Ordinary Shares",
     "type": "EQUITY"
+  },
+  {
+    "symbol": "FDVS",
+    "name": "Foodverse Holding Limited - Class A Ordinary Shares",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "SKHH",
+    "name": "Leverage Shares SK Group ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "SAMU",
+    "name": "Leverage Shares Samsung Group ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "HYUG",
+    "name": "Leverage Shares Hyundai Group ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "CPMN",
+    "name": "WisdomTree Efficient Copper Plus Copper Miners Fund",
+    "type": "ETF"
+  },
+  {
+    "symbol": "ELRY",
+    "name": "Elroy Air, Inc. - Common Stock",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "GDXU",
+    "name": "MicroSectors Gold Miners 3X Leveraged ETN",
+    "type": "ETN"
+  },
+  {
+    "symbol": "SUPA",
+    "name": "Superplanet, Inc. - Common Stock",
+    "type": "EQUITY"
   }
 ]
