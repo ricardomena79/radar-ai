@@ -403,6 +403,88 @@ def _reset_yahoo_shared_state() -> None:
     yahoo_shared_pause.reset()
 
 
+# Gráfico del día por fila (2026-12-07, pedido explícito: "debe ir con el
+# gráfico moviéndose según el valor que tenga"). En vez de armarlo punto por
+# punto desde que arranca el servidor (que dejaba el gráfico vacío tras cada
+# reinicio y toda la noche), se pide a Yahoo el intradía de 5 minutos del día
+# (premarket y after-hours incluidos) de las filas que se muestran, 20
+# símbolos por consulta, cacheado `SPARK_TTL_SECONDS`. El último punto es el
+# precio actual, así el final del gráfico sigue el valor en vivo.
+SPARK_ENABLED = _env_bool("ATLAS_MERCADO_SPARK_ENABLED", True)
+SPARK_TTL_SECONDS = _env_float("ATLAS_MERCADO_SPARK_TTL_SECONDS", 120.0)
+SPARK_POINTS = int(_env_float("ATLAS_MERCADO_SPARK_POINTS", 40))
+SPARK_BATCH = 20
+SPARK_URL = "https://query1.finance.yahoo.com/v7/finance/spark"
+_spark_lock = threading.Lock()
+_spark_cache: Dict[str, Tuple[float, List[float]]] = {}
+
+
+def _downsample(values: List[float], n: int) -> List[float]:
+    if len(values) <= n:
+        return values
+    step = (len(values) - 1) / (n - 1)
+    return [values[round(i * step)] for i in range(n)]
+
+
+def _fetch_spark(symbols: List[str]) -> Dict[str, List[float]]:
+    """Intradía del día (5 min, con pre/post) de `symbols`, en lotes de
+    `SPARK_BATCH`. Devuelve solo los símbolos con puntos; nunca lanza. Un
+    rate-limit activa la misma pausa compartida de Yahoo."""
+    if not symbols or yahoo_shared_pause.is_paused():
+        return {}
+    from yfinance.data import YfData
+
+    data = YfData()
+    out: Dict[str, List[float]] = {}
+    for i in range(0, len(symbols), SPARK_BATCH):
+        chunk = symbols[i:i + SPARK_BATCH]
+        by_query = {s.replace(".", "-"): s for s in chunk}
+        try:
+            payload = data.get_raw_json(SPARK_URL, params={
+                "symbols": ",".join(by_query), "range": "1d", "interval": "5m", "includePrePost": "true",
+            })
+        except Exception as exc:
+            if yahoo_shared_pause.looks_like_rate_limit(exc):
+                yahoo_shared_pause.trigger()
+                break
+            continue
+        for item in ((payload or {}).get("spark") or {}).get("result") or []:
+            original = by_query.get(item.get("symbol"))
+            for resp in item.get("response") or []:
+                closes = ((resp.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
+                points = [round(float(c), 4) for c in closes if c is not None]
+                if original and len(points) >= 2:
+                    out[original] = _downsample(points, SPARK_POINTS)
+    return out
+
+
+def _attach_spark(rows: List[Dict[str, Any]]) -> None:
+    """Pone el gráfico del día en las filas mostradas (cache + Yahoo). Si no
+    hay intradía para un símbolo, la fila conserva el gráfico armado en vivo."""
+    if not SPARK_ENABLED or not rows:
+        return
+    now = time.monotonic()
+    with _spark_lock:
+        missing = [r["symbol"] for r in rows
+                   if r.get("price") is not None
+                   and (r["symbol"] not in _spark_cache or now - _spark_cache[r["symbol"]][0] >= SPARK_TTL_SECONDS)]
+    if missing:
+        fetched = _fetch_spark(missing)
+        with _spark_lock:
+            for sym in missing:
+                if sym in fetched:
+                    _spark_cache[sym] = (now, fetched[sym])
+    with _spark_lock:
+        for r in rows:
+            hit = _spark_cache.get(r["symbol"])
+            if not hit:
+                continue
+            points = list(hit[1])
+            if r.get("price") is not None and r.get("data_status") == "FRESCO" and points[-1] != r["price"]:
+                points.append(r["price"])
+            r["sparkline"] = points
+
+
 def _fetch_yahoo_chunk(symbols: List[str]) -> Dict[str, Any]:
     """Un chunk = UNA sesión HTTP compartida (`yf.Tickers`, ya
     implementado en `YahooFinanceProvider.get_quotes()`, heredado sin
@@ -765,6 +847,10 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     rows = rows[:MERCADO_TOP_N]
     for i, r in enumerate(rows, start=1):
         r["rank"] = i
+    try:
+        _attach_spark(rows)
+    except Exception:
+        pass  # el gráfico es solo presentación: nunca puede tumbar el ciclo de Mercado
 
     duration = round(time.time() - t0, 2)
     with _state_lock:

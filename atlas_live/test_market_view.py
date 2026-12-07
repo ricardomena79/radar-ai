@@ -14,10 +14,13 @@ from atlas.data.universe.universe import Asset
 
 
 @pytest.fixture(autouse=True)
-def _yahoo_compartido_limpio():
+def _yahoo_compartido_limpio(monkeypatch):
     mv._reset_yahoo_shared_state()
+    mv._spark_cache.clear()
+    monkeypatch.setattr(mv, "_fetch_spark", lambda symbols: {})  # nunca red real en tests
     yield
     mv._reset_yahoo_shared_state()
+    mv._spark_cache.clear()
 
 
 class _FakeQuote:
