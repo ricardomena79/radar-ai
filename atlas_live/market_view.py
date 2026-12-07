@@ -95,6 +95,10 @@ MERCADO_TOP_N = int(_env_float("ATLAS_MERCADO_TOP_N", 100))
 # Casi siempre son cierres anteriores sin ajustar por un reverse split en
 # Yahoo (ej. PBK: cierre 0,08 vs precio 1,93 => +2.240%), no movimientos reales.
 MERCADO2_UMBRAL_PCT = _env_float("ATLAS_MERCADO2_UMBRAL_PCT", 500.0)
+# Mercado Micro (2026-12-07, pedido explícito "un mercado de microcap de 1us
+# hacia abajo"): ranking aparte con las que cuestan <= este precio. No saca
+# nada del ranking principal; sale del mismo ciclo, sin consultas extra.
+MERCADO_MICRO_PRECIO_MAX = _env_float("ATLAS_MERCADO_MICRO_PRECIO_MAX", 1.0)
 
 # Plausibilidad de previous_close (2026-09-22, autorizado explícitamente --
 # caso real VWAV: Tradier devolvió prevclose=$0,31 en vez de ~$6,20,
@@ -166,6 +170,8 @@ _snapshot: Dict[str, Any] = {
     "rows": [],
     "rows_mercado2": [],
     "mercado2_umbral_pct": MERCADO2_UMBRAL_PCT,
+    "rows_micro": [],
+    "micro_precio_max": MERCADO_MICRO_PRECIO_MAX,
     "total_universe": 0,
     "resueltos": 0,
     "frescos": 0,
@@ -528,14 +534,23 @@ FAST_SESSIONS = ("premarket", "regular", "afterhours")
 _fast_thread: Optional[threading.Thread] = None
 
 
+def _shown_rows() -> List[Dict[str, Any]]:
+    """Filas visibles en todas las secciones de Mercado (llamar con el lock)."""
+    return (
+        (_snapshot.get("rows") or [])
+        + (_snapshot.get("rows_mercado2") or [])
+        + (_snapshot.get("rows_micro") or [])
+    )
+
+
 def _fast_refresh_once() -> int:
     """Refresca las filas mostradas con una consulta a Yahoo. Devuelve cuántas
     filas recibieron un precio fresco. Nunca lanza."""
     if yahoo_shared_pause.is_paused():
         return 0
     with _state_lock:
-        shown = (_snapshot.get("rows") or []) + (_snapshot.get("rows_mercado2") or [])
-        symbols = [r["symbol"] for r in shown if r.get("price") is not None]
+        shown = _shown_rows()
+        symbols = list(dict.fromkeys(r["symbol"] for r in shown if r.get("price") is not None))
     if not symbols:
         return 0
     try:
@@ -553,7 +568,7 @@ def _fast_refresh_once() -> int:
     by_symbol = {q.symbol: q for q in quotes}
     updated = 0
     with _state_lock:
-        for r in (_snapshot.get("rows") or []) + (_snapshot.get("rows_mercado2") or []):
+        for r in _shown_rows():
             q = by_symbol.get(r["symbol"])
             if q is None or q.last_price is None or not es_fresco_independiente(q, now_utc):
                 continue
@@ -953,15 +968,21 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # no cambia el fallback, el resolver, ni los conteos de auditoría.
     rows_mercado2 = [r for r in rows if r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT]
     rows = [r for r in rows if not (r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT)]
+    micro_orig = [
+        r for r in rows
+        if r["price"] is not None and r["price"] <= MERCADO_MICRO_PRECIO_MAX
+    ][:MERCADO_TOP_N]
     rows = rows[:MERCADO_TOP_N]
-    for i, r in enumerate(rows, start=1):
-        r["rank"] = i
-    for i, r in enumerate(rows_mercado2, start=1):
-        r["rank"] = i
     try:
-        _attach_spark(rows + rows_mercado2)
+        en_principal = {id(r) for r in rows}
+        _attach_spark(rows + rows_mercado2 + [r for r in micro_orig if id(r) not in en_principal])
     except Exception:
         pass  # el gráfico es solo presentación: nunca puede tumbar el ciclo de Mercado
+    # Copias: una acción puede estar en Mercado y en Micro con un rank distinto.
+    rows_micro = [dict(r) for r in micro_orig]
+    for lista in (rows, rows_mercado2, rows_micro):
+        for i, r in enumerate(lista, start=1):
+            r["rank"] = i
 
     duration = round(time.time() - t0, 2)
     with _state_lock:
@@ -970,6 +991,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         _snapshot["session_at_generation"] = session_now
         _snapshot["rows"] = rows
         _snapshot["rows_mercado2"] = rows_mercado2
+        _snapshot["rows_micro"] = rows_micro
         _snapshot["total_universe"] = len(originals)
         _snapshot["resueltos"] = frescos + stale_cache
         _snapshot["frescos"] = frescos

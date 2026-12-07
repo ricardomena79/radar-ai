@@ -109,6 +109,7 @@ def _snapshot_con(rows, mercado2=None):
     with mv._state_lock:
         mv._snapshot["rows"] = rows
         mv._snapshot["rows_mercado2"] = mercado2 or []
+        mv._snapshot["rows_micro"] = []
 
 
 def test_carril_rapido_actualiza_precio_cambio_y_grafico(monkeypatch):

@@ -31,6 +31,7 @@
       <button class="nav-item active" data-view="inicio"><span class="nav-icon">🏠</span>Inicio</button>
       <button class="nav-item" data-view="mercado"><span class="nav-icon">📈</span>Mercado</button>
       <button class="nav-item" data-view="mercado-2"><span class="nav-icon">⚠️</span>Mercado 2</button>
+      <button class="nav-item" data-view="mercado-micro"><span class="nav-icon">🪙</span>Mercado ≤ $1</button>
       <button class="nav-item" data-view="etfs-normales"><span class="nav-icon">📦</span>ETFs Normales</button>
       <button class="nav-item" data-view="microcap"><span class="nav-icon">🪙</span>Microcap</button>
       <button class="nav-item" data-view="volumen"><span class="nav-icon">📊</span>Volumen</button>
@@ -107,6 +108,20 @@
         <div class="panel panel-full">
           <input type="text" id="mercado2-search" class="mercado-search" placeholder="Buscar símbolo...">
           <div id="mercado2-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+        </div>
+      </section>
+
+      <!-- ================= MERCADO ≤ $1 (2026-12-07, pedido explícito) --
+           ranking de las acciones de US$1 o menos, del mismo ciclo de Mercado. ================= -->
+      <section id="view-mercado-micro" class="view">
+        <div class="view-head">
+          <div class="eyebrow">Microcap de US$1 hacia abajo</div>
+          <h1>Mercado ≤ $1</h1>
+          <div class="view-sub" id="mercado-micro-meta">acciones de US$1 o menos</div>
+        </div>
+        <div class="panel panel-full">
+          <input type="text" id="mercado-micro-search" class="mercado-search" placeholder="Buscar símbolo...">
+          <div id="mercado-micro-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
         </div>
       </section>
 

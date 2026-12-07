@@ -1375,3 +1375,23 @@ def test_mercado2_separa_los_cambios_sobre_el_umbral(monkeypatch):
     assert [r["rank"] for r in snap["rows_mercado2"]] == [1, 2]
     assert snap["mercado2_umbral_pct"] == 500.0
     assert snap["total_universe"] == 4  # los conteos siguen siendo del universo completo
+
+
+def test_mercado_micro_rankea_las_de_un_dolar_o_menos(monkeypatch):
+    mv._last_known_by_symbol.clear()
+    quotes = {
+        "AAA": _FakeQuote("AAA", 10.0, 50.0),
+        "BBB": _FakeQuote("BBB", 0.50, 20.0),
+        "CCC": _FakeQuote("CCC", 1.00, 30.0),
+        "DDD": _FakeQuote("DDD", 0.20, 900.0),  # va a Mercado 2, no a Micro
+        "EEE": _FakeQuote("EEE", 1.01, 40.0),
+    }
+    _patch(monkeypatch, list(quotes), quotes)
+    mv.run_market_cycle_once()
+    snap = mv.get_market_snapshot()
+    assert [r["symbol"] for r in snap["rows_micro"]] == ["CCC", "BBB"]
+    assert [r["rank"] for r in snap["rows_micro"]] == [1, 2]
+    # El ranking principal no cambia y conserva su propio rank.
+    assert [r["symbol"] for r in snap["rows"]] == ["AAA", "EEE", "CCC", "BBB"]
+    assert [r["rank"] for r in snap["rows"]] == [1, 2, 3, 4]
+    assert snap["micro_precio_max"] == 1.0

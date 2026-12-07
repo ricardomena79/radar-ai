@@ -564,6 +564,7 @@ async function fetchMercado() {
   }
   renderMercado();
   renderMercado2();
+  renderMercadoMicro();
 }
 
 function _mercadoAgeLabel(generatedAtIso) {
@@ -704,6 +705,31 @@ function renderMercado2() {
   listEl.innerHTML = filtered.length
     ? _mercadoRowsHtml(filtered)
     : `<div class="empty-state small">Sin resultados para "${_mercado2Search}".</div>`;
+}
+
+/* Mercado ≤ $1 (2026-12-07, pedido explícito): ranking de las que cuestan
+ * hasta el precio máximo (default US$1). Viene en la misma respuesta de
+ * /api/mercado (`rows_micro`), sin consultas extra. */
+let _mercadoMicroSearch = "";
+
+function renderMercadoMicro() {
+  const listEl = document.getElementById("mercado-micro-list");
+  const metaEl = document.getElementById("mercado-micro-meta");
+  if (!listEl || !metaEl) return;
+  const rows = _mercado.rows_micro || [];
+  const max = _mercado.micro_precio_max != null ? _mercado.micro_precio_max : 1;
+  metaEl.textContent = `${rows.length} acciones de US$${max} o menos · ${_mercadoAgeLabel(_mercado.generated_at)}`;
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty-state small">Ninguna acción de US$${max} o menos con datos ahora.</div>`;
+    return;
+  }
+  const q = _mercadoMicroSearch.trim().toUpperCase();
+  const filtered = q
+    ? rows.filter((r) => r.symbol.toUpperCase().includes(q) || (r.name || "").toUpperCase().includes(q))
+    : rows;
+  listEl.innerHTML = filtered.length
+    ? _mercadoRowsHtml(filtered)
+    : `<div class="empty-state small">Sin resultados para "${_mercadoMicroSearch}".</div>`;
 }
 
 function startMercadoPolling() {
@@ -1840,7 +1866,7 @@ const CABINA_SOLO_MERCADO = true;
 
 function initSoloMercado() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    if (btn.dataset.view !== "mercado" && btn.dataset.view !== "mercado-2") btn.style.display = "none";
+    if (!["mercado", "mercado-2", "mercado-micro"].includes(btn.dataset.view)) btn.style.display = "none";
   });
   setupSidebar();
   activateView("mercado");
@@ -1850,6 +1876,13 @@ function initSoloMercado() {
     m2Search.addEventListener("input", () => {
       _mercado2Search = m2Search.value;
       renderMercado2();
+    });
+  }
+  const microSearch = document.getElementById("mercado-micro-search");
+  if (microSearch) {
+    microSearch.addEventListener("input", () => {
+      _mercadoMicroSearch = microSearch.value;
+      renderMercadoMicro();
     });
   }
   fetchCapacidad();
