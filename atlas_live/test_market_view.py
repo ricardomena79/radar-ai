@@ -1111,7 +1111,7 @@ def test_yahoo_usa_get_quotes_batch_no_una_sesion_por_simbolo(monkeypatch):
         calls.append(list(symbols))
         return []
 
-    monkeypatch.setattr(mv.YahooFinanceLiveProvider, "get_quotes", _fake_get_quotes)
+    monkeypatch.setattr(mv.YahooFinanceLiveProvider, "get_quotes_batch", _fake_get_quotes)
     monkeypatch.setattr(mv, "YAHOO_BATCH_SIZE", 40)
     monkeypatch.setattr(mv, "YAHOO_BATCH_WORKERS", 4)
     symbols = [f"SYM{i}" for i in range(85)]  # 85 -> 3 chunks de <=40

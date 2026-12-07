@@ -48,12 +48,21 @@ completo aprobado.
 
 import dataclasses
 from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
+from yfinance.exceptions import YFRateLimitError
 
 from atlas.data.models.quote import Quote
+from atlas.data.providers.base import ProviderError, QuoteNotFoundError, RateLimitError
 from atlas.data.providers.yahoo_finance import YahooFinanceProvider
 
 SOURCE_NAME = "yahoo_finance"
+
+# Endpoint de cotización por LOTE de Yahoo: hasta ~200 símbolos en una sola
+# consulta, con los mismos campos que `.info` (regularMarketPrice,
+# preMarketPrice, postMarketPrice, marketState, ...). Ver `get_quotes_batch`.
+BATCH_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
+BATCH_MAX_SYMBOLS = 200
 
 # Fallback documentado (requisito Nº3): si el estado de mercado no mapea
 # a uno conocido, se trata como sesión regular -- nunca se inventa un
@@ -166,3 +175,38 @@ class YahooFinanceLiveProvider(YahooFinanceProvider):
             price_afterhours=info.get("postMarketPrice"),
             stale_session_fallback=stale_session_fallback,
         )
+
+    def get_quotes_batch(self, symbols: List[str]) -> List[Quote]:
+        """Cotizaciones de varios símbolos con UNA consulta cada
+        `BATCH_MAX_SYMBOLS` (endpoint de lote de Yahoo), en vez de una consulta
+        pesada por símbolo como `get_quotes()`. Cada resultado pasa por el
+        mismo `_quote_from_info()`, así que la selección de sesión y el cambio
+        % son idénticos. Un símbolo sin datos se omite; un rate-limit se
+        relanza como `RateLimitError`."""
+        from yfinance.data import YfData
+
+        quotes: List[Quote] = []
+        data = YfData()
+        for i in range(0, len(symbols), BATCH_MAX_SYMBOLS):
+            chunk = symbols[i:i + BATCH_MAX_SYMBOLS]
+            try:
+                payload = data.get_raw_json(BATCH_QUOTE_URL, params={"symbols": ",".join(chunk), "formatted": "false"})
+            except YFRateLimitError as exc:
+                raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
+            except Exception as exc:
+                if "Too Many Requests" in str(exc) or "429" in str(exc):
+                    raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
+                raise ProviderError(f"Fallo en la consulta por lote de Yahoo Finance: {exc}") from exc
+            by_symbol = {
+                (r.get("symbol") or "").upper(): r
+                for r in ((payload or {}).get("quoteResponse") or {}).get("result") or []
+            }
+            for sym in chunk:
+                info = by_symbol.get(sym.upper())
+                if not info:
+                    continue
+                try:
+                    quotes.append(self._quote_from_info(sym, info))
+                except QuoteNotFoundError:
+                    continue
+        return quotes

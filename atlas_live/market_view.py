@@ -122,7 +122,10 @@ FALLBACK_MAX_SYMBOLS_PER_CYCLE = int(_env_float("ATLAS_MERCADO_FALLBACK_MAX_SYMB
 # reutiliza tal cual, nunca se reimplementa. Los lotes se envían de a
 # poco (`YAHOO_BATCH_WORKERS` a la vez, nunca los 2.577 de una sola vez):
 # el circuit breaker puede frenar ANTES de encolar el resto.
-YAHOO_BATCH_SIZE = int(_env_float("ATLAS_MERCADO_YAHOO_BATCH_SIZE", 15))
+# 2026-12-07: con la consulta por lote (`get_quotes_batch`, una consulta
+# HTTP por lote en vez de una por símbolo) el lote puede ser grande sin
+# castigar a Yahoo; 2.773 símbolos son ~14 consultas por ciclo.
+YAHOO_BATCH_SIZE = int(_env_float("ATLAS_MERCADO_YAHOO_BATCH_SIZE", 200))
 YAHOO_BATCH_WORKERS = int(_env_float("ATLAS_MERCADO_YAHOO_BATCH_WORKERS", 4))
 # Finnhub (free tier) no tiene endpoint de lote real (ver
 # `FinnhubProvider.get_quotes()`, ya documentado) -- mismo circuit
@@ -432,7 +435,7 @@ def _fetch_yahoo_chunk(symbols: List[str]) -> Dict[str, Any]:
 
     provider = YahooFinanceLiveProvider()
     try:
-        quotes = provider.get_quotes(missing)
+        quotes = provider.get_quotes_batch(missing)
     except RateLimitError:
         yahoo_shared_pause.trigger()
         if result:

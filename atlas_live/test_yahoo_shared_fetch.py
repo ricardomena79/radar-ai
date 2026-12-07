@@ -14,7 +14,7 @@ class _FakeYahoo:
     calls = []
     raise_rate_limit = False
 
-    def get_quotes(self, symbols):
+    def get_quotes_batch(self, symbols):
         _FakeYahoo.calls.append(list(symbols))
         if _FakeYahoo.raise_rate_limit:
             raise RateLimitError("Too Many Requests")
