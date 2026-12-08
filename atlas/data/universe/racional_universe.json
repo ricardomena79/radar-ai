@@ -54143,5 +54143,10 @@
     "symbol": "AGXI",
     "name": "Ace Green Holdings, Inc. - Common stock",
     "type": "EQUITY"
+  },
+  {
+    "symbol": "RITR",
+    "name": "Reitar Logtech Holdings Limited",
+    "type": "EQUITY"
   }
 ]

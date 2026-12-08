@@ -716,6 +716,10 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     except Exception:
         session_now = None
     is_overnight = session_now == "overnight"
+    try:
+        prevclose_key = (market_hours.market_date(), session_now)
+    except Exception:
+        prevclose_key = (None, session_now)
 
     # Universo COMPLETO de Racional (EQUITY+ETF+ETN, 2.577 reales) -- sin
     # filtro nuevo, sin agregar ni quitar ningún símbolo. `load_universe()`
@@ -881,8 +885,14 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         # criterio que el resto del proyecto ("nunca inventar, declarar
         # explícitamente"). El precio (`price`) NO se toca -- viene de
         # `last`/bid-ask, una fuente independiente del `prevclose` roto.
+        # Solo se compara contra un `previous_close` del MISMO día y la MISMA
+        # sesión (2026-12-08, casos reales AUID +148% y MYND +67% sin %):
+        # entre días, y al pasar de premarket a regular, Yahoo cambia de
+        # cierre de referencia legítimamente; comparar contra el de antes
+        # dejaba la acción sin % el resto del día (el cache nunca se pisaba).
         prevclose_confiable = True
-        if resuelto.previous_close is not None and cached and cached.get("previous_close"):
+        if (resuelto.previous_close is not None and cached and cached.get("previous_close")
+                and cached.get("prevclose_key") == prevclose_key):
             prev_cached = cached["previous_close"]
             diff_pct = abs(resuelto.previous_close - prev_cached) / prev_cached * 100
             if diff_pct > PREVCLOSE_IMPLAUSIBLE_TOLERANCE_PCT:
@@ -920,6 +930,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
                 _last_known_by_symbol[original] = {
                     "price": resuelto.price,
                     "previous_close": resuelto.previous_close if prevclose_confiable else (cached or {}).get("previous_close"),
+                    "prevclose_key": prevclose_key,
                     "change_pct": change_pct_final,
                     "price_basis": resuelto.price_basis,
                     "source": resuelto.source,

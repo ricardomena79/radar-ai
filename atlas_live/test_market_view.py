@@ -1395,3 +1395,27 @@ def test_mercado_micro_rankea_las_de_un_dolar_o_menos(monkeypatch):
     assert [r["symbol"] for r in snap["rows"]] == ["AAA", "EEE", "CCC", "BBB"]
     assert [r["rank"] for r in snap["rows"]] == [1, 2, 3, 4]
     assert snap["micro_precio_max"] == 1.0
+
+
+def test_prevclose_nuevo_dia_o_nueva_sesion_no_se_marca_implausible(monkeypatch):
+    """Caso real AUID 2026-12-08: el cierre de referencia cambia legítimamente
+    entre días y de premarket a regular; antes quedaba sin % todo el día."""
+    mv._last_known_by_symbol.clear()
+    dia = {"fecha": "2026-12-07", "sesion": "regular"}
+    monkeypatch.setattr(mv.market_hours, "market_date", lambda now=None: dia["fecha"])
+    provider = _patch(monkeypatch, ["AUID"], {"AUID": _FakeQuote("AUID", 0.227, -42.4, previous_close=0.394)})
+    monkeypatch.setattr(mv.market_hours, "get_session", lambda now=None: dia["sesion"])
+    mv.run_market_cycle_once()
+    assert mv.get_market_snapshot()["rows"][0]["prevclose_confiable"] is True
+
+    dia.update(fecha="2026-12-08", sesion="premarket")
+    provider.quotes_by_symbol = {"AUID": _FakeQuote("AUID", 0.30, 32.2, previous_close=0.394)}
+    mv.run_market_cycle_once()
+    assert mv.get_market_snapshot()["rows"][0]["prevclose_confiable"] is True
+
+    dia["sesion"] = "regular"
+    provider.quotes_by_symbol = {"AUID": _FakeQuote("AUID", 0.5636, 148.3, previous_close=0.227)}
+    mv.run_market_cycle_once()
+    fila = mv.get_market_snapshot()["rows"][0]
+    assert fila["prevclose_confiable"] is True
+    assert fila["change_pct"] == 148.3
