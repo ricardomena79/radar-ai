@@ -35,6 +35,7 @@ piso/techo configurables. Nunca una cifra fija sin medir -- el primer ciclo
 real determina el ritmo, igual que ya se hace en `radar_worker`.
 """
 
+import dataclasses
 import os
 import threading
 import time
@@ -534,6 +535,43 @@ FAST_SESSIONS = ("premarket", "regular", "afterhours")
 _fast_thread: Optional[threading.Thread] = None
 
 
+# Cambio del día fuera de la sesión regular (2026-12-09, pedido explícito:
+# "que muestre lo mismo que Racional"). Después del cierre Racional y el
+# ranking `regularMarketChangePercent` de Yahoo muestran lo que subió el día
+# COMPLETO (cierre de hoy vs. cierre de ayer). Atlas medía solo el horario
+# extendido (vs. el cierre de hoy) y, para las que no tuvieron operaciones
+# extendidas, el cambio del día: dos medidas mezcladas en un mismo ranking.
+EXT_DAY_SESSIONS = ("afterhours", "overnight", "closed")
+
+
+def _con_cambio_del_dia(quote: Any, session: Optional[str]) -> Any:
+    """Fuera de la sesión regular, devuelve la cotización con `change_percent`
+    = cambio del último día regular (cierre de hoy vs. cierre de ayer). El
+    precio (`last_price`) no se toca. Sin los dos datos, la devuelve igual."""
+    if session not in EXT_DAY_SESSIONS or quote is None:
+        return quote
+    regular = getattr(quote, "price_regular", None)
+    previous = getattr(quote, "previous_close", None)
+    if not regular or not previous:
+        return quote
+    try:
+        return dataclasses.replace(quote, change_percent=(regular - previous) / previous * 100)
+    except Exception:
+        return quote
+
+
+def _ext_change_pct(quote: Any, session: Optional[str]) -> Optional[float]:
+    """Cambio del horario extendido (precio actual vs. cierre regular de hoy),
+    solo para mostrarlo aparte; `None` si no aplica."""
+    if session not in EXT_DAY_SESSIONS or quote is None:
+        return None
+    regular = getattr(quote, "price_regular", None)
+    last = getattr(quote, "last_price", None)
+    if not regular or last is None or last == regular:
+        return None
+    return round((last - regular) / regular * 100, 2)
+
+
 def _shown_rows() -> List[Dict[str, Any]]:
     """Filas visibles en todas las secciones de Mercado (llamar con el lock)."""
     return (
@@ -560,6 +598,8 @@ def _fast_refresh_once() -> int:
         return 0
     except Exception:
         return 0
+    sesion = market_hours.get_session()
+    quotes = [_con_cambio_del_dia(q, sesion) for q in quotes]
     now_utc = datetime.now(timezone.utc)
     fetched_at = time.monotonic()
     with _yahoo_cache_lock:
@@ -574,6 +614,7 @@ def _fast_refresh_once() -> int:
                 continue
             price = q.last_price
             r["price"] = price
+            r["ext_change_pct"] = _ext_change_pct(q, sesion)
             if r.get("change_pct") is not None and q.change_percent is not None:
                 r["change_pct"] = q.change_percent
                 base = price / (1 + q.change_percent / 100) if q.change_percent > -100 else None
@@ -853,6 +894,22 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
 
         resuelto = resolver_mejor_precio(original, tradier_q, yahoo_q, finnhub_q, now_utc, cached=cached)
 
+        # Fuera de la sesión regular el cambio mostrado es el del DÍA (como
+        # Racional y el ranking de Yahoo) y no depende de cuándo fue la última
+        # operación extendida: se usa el dato de Yahoo aunque esté "vencido"
+        # para el criterio de 180 s (el cambio del día ya está cerrado) y solo
+        # el precio/estado reflejan la frescura real.
+        if (session_now in EXT_DAY_SESSIONS and yahoo_q is not None
+                and resuelto.source in ("yahoo", "cache", "sin_dato", "finnhub")):
+            yq = _con_cambio_del_dia(yahoo_q, session_now)
+            if yq is not yahoo_q and yq.last_price is not None:
+                fresco = es_fresco_independiente(yq, now_utc)
+                resuelto = dataclasses.replace(
+                    resuelto, price=yq.last_price, previous_close=yq.previous_close,
+                    change_pct=yq.change_percent, source="yahoo", timestamp=yq.timestamp,
+                    is_stale=not fresco, price_basis="yahoo_fresh" if fresco else "yahoo_stale",
+                )
+
         if resuelto.source == "sin_dato":
             sin_dato_count += 1
             rows.append({
@@ -951,6 +1008,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
             "session_dato": resuelto.session,
             "overnight_disponible": resuelto.overnight_disponible,
             "prevclose_confiable": prevclose_confiable,
+            "ext_change_pct": _ext_change_pct(yahoo_q, session_now),
         })
 
     # Ranking -- siempre descendente. Prioridad FRESCO > STALE > SIN_DATO
@@ -958,6 +1016,10 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # los `None` al final de su propio grupo (punto 3-4); SIN_DATO siempre
     # último (punto 5).
     status_order = {"FRESCO": 0, "STALE": 1, "SIN_DATO": 2}
+    if session_now in EXT_DAY_SESSIONS:
+        # El cambio del día ya no depende de cuándo fue la última operación
+        # extendida: no se ordena por frescura, solo por cambio.
+        status_order = {"FRESCO": 0, "STALE": 0, "SIN_DATO": 2}
     rows.sort(key=lambda r: (
         status_order.get(r["data_status"], 3),
         r["change_pct"] is None,

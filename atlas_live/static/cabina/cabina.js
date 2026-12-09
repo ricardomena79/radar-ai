@@ -672,7 +672,7 @@ function _mercadoRowsHtml(rows) {
         <div class="mercado-logo">${_mercadoInitials(r.symbol)}</div>
         <div class="mercado-id">
           <div class="mercado-name">${r.name || r.symbol}</div>
-          <div class="mercado-ticker">${r.symbol}</div>
+          <div class="mercado-ticker">${r.symbol}${r.ext_change_pct != null ? ` · ext ${r.ext_change_pct > 0 ? "+" : ""}${r.ext_change_pct.toFixed(2)}%` : ""}</div>
         </div>
         <div class="mercado-price">${priceText}</div>
         <div class="mercado-change-pct">${changePctText}</div>

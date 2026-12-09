@@ -4,6 +4,7 @@ se reemplazan por versiones falsas dentro del módulo
 (`mv.build_tradier_provider`/`mv.load_universe`), mismo patrón de
 monkey-patching ya usado en `test_scan_stability.py`."""
 
+import dataclasses
 import time
 import pytest
 from datetime import datetime, timedelta, timezone
@@ -1419,3 +1420,46 @@ def test_prevclose_nuevo_dia_o_nueva_sesion_no_se_marca_implausible(monkeypatch)
     fila = mv.get_market_snapshot()["rows"][0]
     assert fila["prevclose_confiable"] is True
     assert fila["change_pct"] == 148.3
+
+
+def _quote_real(symbol, last, regular, prev, state="POST"):
+    from atlas.data.models.quote import Quote
+
+    return Quote(
+        symbol=symbol, name=symbol, last_price=last, change_percent=(last - regular) / regular * 100,
+        volume=None, open=None, high=None, low=None, previous_close=prev,
+        timestamp=datetime.now(timezone.utc), price_regular=regular, market_state=state,
+    )
+
+
+def test_cambio_del_dia_fuera_de_sesion_regular_igual_que_racional():
+    """Caso real MYND 2026-12-08: cerró a 2,18 (ayer 1,00) y en extendido 2,15.
+    Racional/Yahoo muestran +118% del día, no el -1,4% del extendido."""
+    q = _quote_real("MYND", 2.15, 2.18, 1.0)
+    for sesion in ("afterhours", "overnight", "closed"):
+        d = mv._con_cambio_del_dia(q, sesion)
+        assert round(d.change_percent, 1) == 118.0
+        assert d.last_price == 2.15  # el precio sigue siendo el último
+    assert mv._ext_change_pct(q, "afterhours") == round((2.15 - 2.18) / 2.18 * 100, 2)
+    # En premarket y sesión regular no se toca nada.
+    assert mv._con_cambio_del_dia(q, "premarket") is q
+    assert mv._con_cambio_del_dia(q, "regular") is q
+    assert mv._ext_change_pct(q, "regular") is None
+
+
+def test_ranking_fuera_de_sesion_ordena_por_cambio_del_dia_sin_importar_frescura(monkeypatch):
+    mv._last_known_by_symbol.clear()
+    viejo = datetime.now(timezone.utc) - timedelta(hours=2)
+    quotes = {
+        "MYND": _quote_real("MYND", 2.15, 2.18, 1.0),   # dia +118%, ultima operacion hace 2 h
+        "FRSH": _quote_real("FRSH", 5.0, 5.0, 4.9),      # dia +2%, operacion reciente
+    }
+    quotes["MYND"] = dataclasses.replace(quotes["MYND"], timestamp=viejo)
+    _patch(monkeypatch, list(quotes), {}, session="afterhours", yahoo_quotes_by_symbol=quotes)
+    mv.run_market_cycle_once()
+    snap = mv.get_market_snapshot()
+    assert [r["symbol"] for r in snap["rows"]][:2] == ["MYND", "FRSH"]
+    assert round(snap["rows"][0]["change_pct"]) == 118
+    assert snap["rows"][0]["price"] == 2.15
+    assert snap["rows"][0]["data_status"] == "STALE"  # sin operaciones hace 2 h: el precio es viejo, el % del dia no
+    assert snap["rows"][0]["ext_change_pct"] == round((2.15 - 2.18) / 2.18 * 100, 2)
