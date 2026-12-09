@@ -1463,3 +1463,10 @@ def test_ranking_fuera_de_sesion_ordena_por_cambio_del_dia_sin_importar_frescura
     assert snap["rows"][0]["price"] == 2.15
     assert snap["rows"][0]["data_status"] == "STALE"  # sin operaciones hace 2 h: el precio es viejo, el % del dia no
     assert snap["rows"][0]["ext_change_pct"] == round((2.15 - 2.18) / 2.18 * 100, 2)
+
+
+def test_cambio_del_dia_de_madrugada_usa_el_ultimo_precio_extendido():
+    q = dataclasses.replace(_quote_real("MYND", 2.18, 2.18, 1.0, state="PREPRE"), price_afterhours=2.15)
+    d = mv._con_cambio_del_dia(q, "overnight")
+    assert d.last_price == 2.15 and round(d.change_percent) == 118
+    assert mv._ext_change_pct(d, "overnight") == round((2.15 - 2.18) / 2.18 * 100, 2)

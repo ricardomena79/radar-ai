@@ -554,8 +554,15 @@ def _con_cambio_del_dia(quote: Any, session: Optional[str]) -> Any:
     previous = getattr(quote, "previous_close", None)
     if not regular or not previous:
         return quote
+    cambios = {"change_percent": (regular - previous) / previous * 100}
+    # De madrugada (hasta las 04:00 de Nueva York) Yahoo marca PREPRE y el
+    # proveedor cae al precio regular aunque haya precio extendido de la tarde:
+    # se usa ese último precio extendido, que es el que muestra Racional.
+    post = getattr(quote, "price_afterhours", None)
+    if post and getattr(quote, "last_price", None) == regular:
+        cambios["last_price"] = post
     try:
-        return dataclasses.replace(quote, change_percent=(regular - previous) / previous * 100)
+        return dataclasses.replace(quote, **cambios)
     except Exception:
         return quote
 
