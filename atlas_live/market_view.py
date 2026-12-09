@@ -1015,7 +1015,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
             "session_dato": resuelto.session,
             "overnight_disponible": resuelto.overnight_disponible,
             "prevclose_confiable": prevclose_confiable,
-            "ext_change_pct": _ext_change_pct(yahoo_q, session_now),
+            "ext_change_pct": _ext_change_pct(_con_cambio_del_dia(yahoo_q, session_now), session_now),
         })
 
     # Ranking -- siempre descendente. Prioridad FRESCO > STALE > SIN_DATO
