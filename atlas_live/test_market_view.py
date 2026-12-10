@@ -1492,3 +1492,25 @@ def test_prevclose_distinto_pero_estable_se_acepta_como_el_nuevo_valor(monkeypat
     assert snap["rows"][0]["prevclose_confiable"] is True
     assert snap["rows"][0]["change_pct"] == 409.5
     assert snap["sin_pct_n"] == 0
+
+
+def test_ranking_no_manda_al_fondo_a_la_que_opera_poco_pero_si_a_la_que_no_opera_hace_dias(monkeypatch):
+    """Caso real YSXT 2026-12-10: +409% pero sin trade en los ultimos 3 min -> igual
+    va primera. ASPCR/INACR (sin operar hace dias) conservan un % viejo: no son movers de hoy."""
+    mv._last_known_by_symbol.clear()
+    ahora = datetime.now(timezone.utc)
+
+    def q(sym, price, pct, prev, edad_s):
+        x = _FakeQuote(sym, price, pct, previous_close=prev)
+        x.timestamp = ahora - timedelta(seconds=edad_s)
+        return x
+
+    activas = {f"A{i:02d}": q(f"A{i:02d}", 10.0, 1.0 + i / 100, 9.9, 5) for i in range(25)}
+    quotes = dict(activas)
+    quotes["YSXT"] = q("YSXT", 2.7, 409.5, 0.53, 400)           # opero hoy, hace 6 min
+    quotes["ASPCR"] = q("ASPCR", 0.09, 80.0, 0.05, 6 * 86400)    # no opera hace 6 dias
+    _patch(monkeypatch, list(quotes), {}, yahoo_quotes_by_symbol=quotes)
+    mv.run_market_cycle_once()
+    simbolos = [r["symbol"] for r in mv.get_market_snapshot()["rows"]]
+    assert simbolos[0] == "YSXT"
+    assert simbolos[-1] == "ASPCR"

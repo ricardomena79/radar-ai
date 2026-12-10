@@ -39,9 +39,9 @@ import dataclasses
 import os
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Callable, Deque, Dict, List, Optional, Tuple
 
 from atlas.data.providers.base import RateLimitError
@@ -1046,13 +1046,40 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # (puntos 1-2); dentro de FRESCO/STALE, `change_pct` descendente con
     # los `None` al final de su propio grupo (punto 3-4); SIN_DATO siempre
     # último (punto 5).
-    status_order = {"FRESCO": 0, "STALE": 1, "SIN_DATO": 2}
-    if session_now in EXT_DAY_SESSIONS:
-        # El cambio del día ya no depende de cuándo fue la última operación
-        # extendida: no se ordena por frescura, solo por cambio.
-        status_order = {"FRESCO": 0, "STALE": 0, "SIN_DATO": 2}
+    # (2026-12-10, caso real YSXT +409%: Racional/Yahoo la muestran primera, pero
+    # Atlas la mandaba al fondo por no haber operado en los últimos 3 min.) El
+    # cambio del día viene de Yahoo y no caduca porque el último trade sea de
+    # hace unos minutos: FRESCO y STALE se ordenan juntos por cambio; solo van
+    # después los datos que realmente son viejos (caché de ciclos anteriores) y
+    # al final los SIN_DATO. La frescura se sigue viendo en cada fila.
+    # Una acción que no opera hace días (ej. ASPCR, INACR) conserva el % de su
+    # última sesión en Yahoo: no es un "mover de hoy". Se considera de la
+    # jornada actual a la que operó en el último día de mercado visto (el día,
+    # en Nueva York, de las operaciones más recientes del universo).
+    def _dia_ny(r):
+        edad = r.get("data_age_seconds")
+        if edad is None:
+            return None
+        try:
+            return market_hours.market_date(now_utc - timedelta(seconds=edad))
+        except Exception:
+            return None
+
+    dias = Counter(d for d in (_dia_ny(r) for r in rows) if d)
+    dia_ref = max((d for d, n in dias.items() if n >= 20), default=None)
+
+    def _bucket(r):
+        if r["data_status"] == "SIN_DATO":
+            return 3
+        if r.get("source") == "cache":
+            return 2
+        dia = _dia_ny(r)
+        if dia_ref and dia and dia < dia_ref:
+            return 1  # no operó en la última jornada
+        return 0
+
     rows.sort(key=lambda r: (
-        status_order.get(r["data_status"], 3),
+        _bucket(r),
         r["change_pct"] is None,
         -(r["change_pct"] or 0.0),
     ))
