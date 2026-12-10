@@ -1470,3 +1470,25 @@ def test_cambio_del_dia_de_madrugada_usa_el_ultimo_precio_extendido():
     d = mv._con_cambio_del_dia(q, "overnight")
     assert d.last_price == 2.15 and round(d.change_percent) == 118
     assert mv._ext_change_pct(d, "overnight") == round((2.15 - 2.18) / 2.18 * 100, 2)
+
+
+def test_prevclose_distinto_pero_estable_se_acepta_como_el_nuevo_valor(monkeypatch):
+    """Caso real YSXT 2026-12-10 (+409% sin %): Yahoo corrige el cierre de
+    referencia poco despues de la apertura; si el valor nuevo se mantiene, es el real."""
+    mv._last_known_by_symbol.clear()
+    monkeypatch.setattr(mv, "PREVCLOSE_ACCEPT_AFTER_SECONDS", 0.0)
+    provider = _patch(monkeypatch, ["YSXT"], {"YSXT": _FakeQuote("YSXT", 2.7, 350.0, previous_close=0.60)})
+    mv.run_market_cycle_once()
+    assert mv.get_market_snapshot()["rows"][0]["prevclose_confiable"] is True
+
+    provider.quotes_by_symbol = {"YSXT": _FakeQuote("YSXT", 2.7, 409.5, previous_close=0.5299)}
+    mv.run_market_cycle_once()
+    snap = mv.get_market_snapshot()
+    assert snap["rows"][0]["prevclose_confiable"] is False  # primer ciclo con el valor nuevo: todavia es sospechoso
+    assert snap["sin_pct_muestra"] == ["YSXT"]
+
+    mv.run_market_cycle_once()  # el mismo valor nuevo se mantiene
+    snap = mv.get_market_snapshot()
+    assert snap["rows"][0]["prevclose_confiable"] is True
+    assert snap["rows"][0]["change_pct"] == 409.5
+    assert snap["sin_pct_n"] == 0

@@ -110,6 +110,12 @@ MERCADO_MICRO_PRECIO_MAX = _env_float("ATLAS_MERCADO_MICRO_PRECIO_MAX", 1.0)
 # ciclos) pero muy por debajo de cualquier movimiento real posible de un
 # valor que se supone constante.
 PREVCLOSE_IMPLAUSIBLE_TOLERANCE_PCT = _env_float("ATLAS_MERCADO_PREVCLOSE_TOLERANCE_PCT", 2.0)
+# Un cierre anterior "distinto" que se MANTIENE estable este tiempo deja de
+# ser un glitch de un ciclo y pasa a ser el nuevo valor real (2026-12-10, caso
+# real YSXT +409% sin %: Yahoo corrige su cierre de referencia poco después
+# de la apertura y el valor viejo quedaba cacheado, descartando al nuevo para
+# siempre). Un glitch real (VWAV) cambia de un ciclo a otro y no lo cumple.
+PREVCLOSE_ACCEPT_AFTER_SECONDS = _env_float("ATLAS_MERCADO_PREVCLOSE_ACCEPT_SECONDS", 120.0)
 
 # Multi-fuente (2026-08-31, autorizado explícitamente): Tradier sigue
 # siendo la fuente principal para el universo completo -- Yahoo/Finnhub
@@ -172,6 +178,8 @@ _snapshot: Dict[str, Any] = {
     "rows_mercado2": [],
     "mercado2_umbral_pct": MERCADO2_UMBRAL_PCT,
     "rows_micro": [],
+    "sin_pct_n": 0,
+    "sin_pct_muestra": [],
     "micro_precio_max": MERCADO_MICRO_PRECIO_MAX,
     "total_universe": 0,
     "resueltos": 0,
@@ -955,12 +963,21 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         # cierre de referencia legítimamente; comparar contra el de antes
         # dejaba la acción sin % el resto del día (el cache nunca se pisaba).
         prevclose_confiable = True
+        candidato = None
         if (resuelto.previous_close is not None and cached and cached.get("previous_close")
                 and cached.get("prevclose_key") == prevclose_key):
             prev_cached = cached["previous_close"]
             diff_pct = abs(resuelto.previous_close - prev_cached) / prev_cached * 100
             if diff_pct > PREVCLOSE_IMPLAUSIBLE_TOLERANCE_PCT:
                 prevclose_confiable = False
+                cand = cached.get("prevclose_candidate")
+                if cand and abs(resuelto.previous_close - cand[0]) / cand[0] * 100 <= PREVCLOSE_IMPLAUSIBLE_TOLERANCE_PCT:
+                    candidato = cand
+                    if time.monotonic() - cand[1] >= PREVCLOSE_ACCEPT_AFTER_SECONDS:
+                        prevclose_confiable = True  # estable el tiempo suficiente: es el valor real
+                        candidato = None
+                else:
+                    candidato = (resuelto.previous_close, time.monotonic())
 
         change_abs = (
             round(resuelto.price - resuelto.previous_close, 4)
@@ -995,6 +1012,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
                     "price": resuelto.price,
                     "previous_close": resuelto.previous_close if prevclose_confiable else (cached or {}).get("previous_close"),
                     "prevclose_key": prevclose_key,
+                    "prevclose_candidate": candidato,
                     "change_pct": change_pct_final,
                     "price_basis": resuelto.price_basis,
                     "source": resuelto.source,
@@ -1017,6 +1035,12 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
             "prevclose_confiable": prevclose_confiable,
             "ext_change_pct": _ext_change_pct(_con_cambio_del_dia(yahoo_q, session_now), session_now),
         })
+
+    # Diagnóstico: acciones con precio pero sin % (cierre anterior no confiable
+    # o ausente) -- quedan al fondo del ranking, así que conviene poder verlas.
+    sin_pct = [r["symbol"] for r in rows if r["price"] is not None and r["change_pct"] is None]
+    sin_pct_n = len(sin_pct)
+    sin_pct_muestra = sin_pct[:30]
 
     # Ranking -- siempre descendente. Prioridad FRESCO > STALE > SIN_DATO
     # (puntos 1-2); dentro de FRESCO/STALE, `change_pct` descendente con
@@ -1072,6 +1096,8 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         _snapshot["rows"] = rows
         _snapshot["rows_mercado2"] = rows_mercado2
         _snapshot["rows_micro"] = rows_micro
+        _snapshot["sin_pct_n"] = sin_pct_n
+        _snapshot["sin_pct_muestra"] = sin_pct_muestra
         _snapshot["total_universe"] = len(originals)
         _snapshot["resueltos"] = frescos + stale_cache
         _snapshot["frescos"] = frescos
