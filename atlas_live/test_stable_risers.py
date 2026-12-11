@@ -1,4 +1,4 @@
-"""Estables: las que suben más parejo desde que abrió el premarket."""
+"""Subida continua: las que suben sin parar desde que abrió el premarket."""
 
 import atlas_live.market_view as mv
 from atlas_live import stable_risers as sr
@@ -18,7 +18,8 @@ def _lineal(inicio, fin, n=24):
 def test_subida_pareja_pasa_y_puntua_alto():
     m = sr.analyze(_serie(_lineal(1.00, 1.20)))
     assert m["desde_pre_pct"] == 20.0
-    assert m["estabilidad_pct"] > 99
+    assert m["continuidad_pct"] == 100
+    assert m["ultima_hora_pct"] > 0
     assert m["caida_max_pct"] == 0
     assert sr.passes(m)
     assert sr.score(m) > 0.5
@@ -59,7 +60,7 @@ def test_rank_ordena_y_limita_a_top_n():
     assert cumplen == 15 and len(rows) == 10
     assert [r["rank"] for r in rows] == list(range(1, 11))
     assert rows[0]["symbol"] == "S14"  # a igual estabilidad, mayor ganancia puntua mas
-    assert all("puntaje" in r and "estabilidad_pct" in r and not any(k.startswith("_") for k in r) for r in rows)
+    assert all("puntaje" in r and "continuidad_pct" in r and not any(k.startswith("_") for k in r) for r in rows)
 
 
 def test_ciclo_de_mercado_publica_rows_estables(monkeypatch):
@@ -89,3 +90,22 @@ def test_caida_maxima_absoluta_descarta_aunque_la_subida_sea_enorme():
     m = sr.analyze(_serie(precios))
     assert m["desde_pre_pct"] > 400 and m["caida_max_pct"] > 15
     assert not sr.passes(m)
+
+
+def test_que_ya_dejo_de_subir_en_la_ultima_hora_no_pasa():
+    # sube 2 horas seguidas y la ultima hora se queda plana/baja un poco: la subida ya no es continua
+    precios = _lineal(1.0, 1.3, 24) + _lineal(1.3, 1.29, 13)[1:]
+    m = sr.analyze(_serie(precios))
+    assert m["desde_pre_pct"] > 25 and m["ultima_hora_pct"] < 0
+    assert not sr.passes(m)
+
+
+def test_subida_con_muchos_bloques_a_la_baja_no_es_continua():
+    # sube en total, pero la mitad de los bloques de 15 min bajan
+    precios = []
+    p = 1.0
+    for i in range(12):
+        precios += [p, p, p]
+        p = p * (1.04 if i % 2 == 0 else 0.99)
+    m = sr.analyze(_serie(precios + [p]))
+    assert m is None or m["continuidad_pct"] < 60 or not sr.passes(m)

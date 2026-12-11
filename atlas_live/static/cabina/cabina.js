@@ -742,15 +742,15 @@ function renderEstables() {
   const rows = _mercado.rows_estables || [];
   metaEl.textContent = `${rows.length} de ${_mercado.estables_cumplen || 0} que cumplen los criterios · ${_mercado.estables_candidatas || 0} revisadas · ${_mercadoAgeLabel(_mercado.generated_at)}`;
   if (!rows.length) {
-    listEl.innerHTML = `<div class="empty-state small">Todavía ninguna cumple: hacen falta unos 50 minutos de datos desde el premarket y una subida pareja de al menos 3%.</div>`;
+    listEl.innerHTML = `<div class="empty-state small">Todavía ninguna cumple: hace falta cerca de una hora de datos desde el premarket y una subida continua de al menos 3%.</div>`;
     return;
   }
   listEl.innerHTML = rows.map((r) => {
     const isUp = (r.change_pct ?? 0) >= 0;
     const priceText = r.price != null ? r.price.toFixed(r.price < 1 ? 4 : 2) : "--";
     const pct = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
-    const detalle = `Estabilidad ${r.estabilidad_pct.toFixed(0)}% · caída máx. ${r.caida_max_pct.toFixed(1)}% · ` +
-      `${r.velas_alza_pct.toFixed(0)}% de velas al alza · ${r.retroceso_pct.toFixed(1)}% bajo su máximo`;
+    const detalle = `Continuidad ${r.continuidad_pct.toFixed(0)}% · última hora ${pct(r.ultima_hora_pct)} · ` +
+      `caída máx. ${r.caida_max_pct.toFixed(1)}% · ${r.retroceso_pct.toFixed(1)}% bajo su máximo`;
     return `
       <div class="mercado-row" data-symbol="${r.symbol}">
         <div class="mercado-logo">${r.rank}</div>

@@ -1,23 +1,24 @@
-"""Estables: las acciones que SUBEN de forma más pareja desde que abrió el premarket.
+"""Subida continua: las acciones que suben sin parar desde que abrió el premarket.
 
-Pedido explícito (2026-12-10): "10 acciones que sean las más estables en su alza
-desde que abra el pre, para seguirlas y ver su evolución".
+Pedido explícito (2026-12-10, aclarado después: "que tenga una subida continua"):
+"10 acciones ... desde que abra el pre, para seguirlas y ver su evolución".
 
 Es una herramienta de seguimiento, no una recomendación de compra: ordena por una
-medida objetiva de qué tan limpia fue la subida, y deja a la vista cada número.
+medida objetiva de qué tan continua fue la subida y deja a la vista cada número.
 
-Para cada acción se toman los cierres de 5 minutos del día (premarket incluido) y se
-mide:
-  - `desde_pre_pct`   subida desde el primer precio del día hasta el último.
-  - `estabilidad_pct` R² de la recta precio-tiempo (100 = subida perfectamente pareja).
-  - `caida_max_pct`   mayor caída desde un máximo previo (peak-to-trough).
-  - `velas_alza_pct`  de las velas que cambiaron de precio, cuántas subieron.
-  - `retroceso_pct`   cuánto está hoy por debajo de su máximo del día.
+Se toman los cierres de 5 minutos del día (premarket incluido), se agrupan en bloques de
+15 minutos y se mide:
+  - `desde_pre_pct`     subida desde el primer precio del día hasta el último.
+  - `continuidad_pct`   de los bloques de 15 min que cambiaron de precio, cuántos subieron.
+  - `ultima_hora_pct`   cambio de la última hora: sigue subiendo AHORA, no solo antes.
+  - `caida_max_pct`     mayor caída desde un máximo previo (peak-to-trough).
+  - `retroceso_pct`     cuánto está hoy por debajo de su máximo del día.
 
-Pasa el filtro solo si sube de verdad (>= MIN_GAIN_PCT), con tendencia clara
-(R² >= MIN_R2), sin caídas grandes frente a lo que ganó (MAX_DD_RATIO) ni en términos
-absolutos (MAX_DD_ABS_PCT) y sin estar colapsando (MAX_PULLBACK_RATIO). Puntaje = R² × ln(1 + subida) × (1 − caída/subida):
-premia la subida pareja Y de buen tamaño, no la microsubida perfecta.
+Pasa el filtro solo si sube de verdad (>= MIN_GAIN_PCT), la mayoría de los bloques son
+al alza (>= MIN_CONTINUITY), sigue subiendo en la última hora, no tuvo caídas grandes
+(frente a lo que ganó: MAX_DD_RATIO; ni en absoluto: MAX_DD_ABS_PCT) y no está
+colapsando (MAX_PULLBACK_RATIO). Puntaje = continuidad × ln(1 + subida) × (1 − caída/subida):
+premia la subida continua Y de buen tamaño, no la microsubida perfecta.
 """
 
 import math
@@ -42,7 +43,10 @@ POOL_SIZE = int(_env_float("ATLAS_ESTABLES_POOL", 250))        # candidatas: las
 MIN_BARS = int(_env_float("ATLAS_ESTABLES_MIN_BARS", 10))      # velas de 5 min mínimas (~50 min de datos)
 MIN_ACTIVE_RATIO = _env_float("ATLAS_ESTABLES_MIN_ACTIVE", 0.25)  # velas con cambio de precio (liquidez)
 MIN_GAIN_PCT = _env_float("ATLAS_ESTABLES_MIN_GAIN_PCT", 3.0)
-MIN_R2 = _env_float("ATLAS_ESTABLES_MIN_R2", 0.5)
+MIN_CONTINUITY = _env_float("ATLAS_ESTABLES_MIN_CONTINUITY", 0.60)  # bloques de 15 min al alza
+BLOCK_SECONDS = 900
+LAST_HOUR_SECONDS = 3600
+MIN_BLOCK_MOVES = int(_env_float("ATLAS_ESTABLES_MIN_BLOCK_MOVES", 4))
 MAX_DD_RATIO = _env_float("ATLAS_ESTABLES_MAX_DD_RATIO", 0.35)
 MAX_DD_ABS_PCT = _env_float("ATLAS_ESTABLES_MAX_DD_ABS_PCT", 15.0)  # tope absoluto: una caida de 25% no es "estable"
 MAX_PULLBACK_RATIO = _env_float("ATLAS_ESTABLES_MAX_PULLBACK_RATIO", 0.4)
@@ -132,18 +136,28 @@ def analyze(series: Series) -> Optional[Dict[str, Any]]:
     ups = sum(1 for m in changed if m > 0)
     up_share = ups / len(changed) if changed else 0.0
 
-    # R² de la recta precio ~ tiempo (en minutos desde la primera vela).
-    xs = [(t - times[0]) / 60.0 for t in times]
-    n = len(xs)
-    mean_x = sum(xs) / n
-    mean_y = sum(prices) / n
-    sxx = sum((x - mean_x) ** 2 for x in xs)
-    syy = sum((y - mean_y) ** 2 for y in prices)
-    sxy = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, prices))
-    if sxx == 0 or syy == 0:
-        return None
-    slope = sxy / sxx
-    r2 = (sxy * sxy) / (sxx * syy)
+    # Bloques de 15 minutos: se queda con el último cierre de cada bloque.
+    blocks: List[float] = []
+    last_block = None
+    for t, p in series:
+        k = (t - times[0]) // BLOCK_SECONDS
+        if k != last_block:
+            blocks.append(p)
+            last_block = k
+        else:
+            blocks[-1] = p
+    block_moves = [b - a for a, b in zip(blocks, blocks[1:]) if b != a]
+    block_ups = sum(1 for m in block_moves if m > 0)
+    continuity = block_ups / len(block_moves) if block_moves else 0.0
+
+    # Cambio de la última hora (si hay menos de una hora de datos, desde el inicio).
+    ref_price = first
+    for t, p in series:
+        if t <= times[-1] - LAST_HOUR_SECONDS:
+            ref_price = p
+        else:
+            break
+    last_hour_pct = (last / ref_price - 1) * 100 if ref_price > 0 else 0.0
 
     peak = prices[0]
     max_dd = 0.0
@@ -155,24 +169,27 @@ def analyze(series: Series) -> Optional[Dict[str, Any]]:
 
     return {
         "desde_pre_pct": round(gain_pct, 2),
-        "estabilidad_pct": round(r2 * 100, 1),
+        "continuidad_pct": round(continuity * 100, 1),
+        "ultima_hora_pct": round(last_hour_pct, 2),
         "caida_max_pct": round(max_dd, 2),
         "velas_alza_pct": round(up_share * 100, 1),
         "retroceso_pct": round(pullback, 2),
-        "velas": n,
+        "velas": len(series),
         "primer_precio": first,
         "maximo": day_high,
-        "_slope": slope,
+        "_bloques": len(block_moves),
         "_active": active_ratio,
     }
 
 
 def passes(m: Dict[str, Any]) -> bool:
     gain = m["desde_pre_pct"]
-    if m["_slope"] <= 0 or gain < MIN_GAIN_PCT or m["_active"] < MIN_ACTIVE_RATIO:
+    if gain < MIN_GAIN_PCT or m["_active"] < MIN_ACTIVE_RATIO:
         return False
-    if m["estabilidad_pct"] / 100 < MIN_R2:
+    if m["_bloques"] < MIN_BLOCK_MOVES or m["continuidad_pct"] / 100 < MIN_CONTINUITY:
         return False
+    if m["ultima_hora_pct"] <= 0:
+        return False  # ya dejó de subir
     if m["caida_max_pct"] > MAX_DD_RATIO * gain or m["caida_max_pct"] > MAX_DD_ABS_PCT:
         return False
     if m["retroceso_pct"] > MAX_PULLBACK_RATIO * gain:
@@ -183,7 +200,7 @@ def passes(m: Dict[str, Any]) -> bool:
 def score(m: Dict[str, Any]) -> float:
     gain = m["desde_pre_pct"]
     dd_ratio = min(1.0, m["caida_max_pct"] / gain) if gain > 0 else 1.0
-    return round((m["estabilidad_pct"] / 100) * math.log(1 + gain) * (1 - dd_ratio), 4)
+    return round((m["continuidad_pct"] / 100) * math.log(1 + gain) * (1 - dd_ratio), 4)
 
 
 def rank(candidates: List[Dict[str, Any]], series_by_symbol: Dict[str, Series],
