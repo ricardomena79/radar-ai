@@ -48,6 +48,7 @@ from atlas.data.providers.base import RateLimitError
 from atlas.data.providers.tradier_provider import TRADIER_CHUNK_SIZE, TradierProvider
 from atlas.data.providers.tradier_symbol_map import normalize
 from atlas.data.universe import load_universe
+from atlas_live import stable_risers
 from atlas_live.data_fusion import finnhub_shared_budget, yahoo_shared_pause
 from atlas_live.data_fusion.finnhub_provider import FinnhubProvider
 from atlas_live.data_fusion.multi_source_resolver import (
@@ -178,6 +179,9 @@ _snapshot: Dict[str, Any] = {
     "rows_mercado2": [],
     "mercado2_umbral_pct": MERCADO2_UMBRAL_PCT,
     "rows_micro": [],
+    "rows_estables": [],
+    "estables_candidatas": 0,
+    "estables_cumplen": 0,
     "sin_pct_n": 0,
     "sin_pct_muestra": [],
     "micro_precio_max": MERCADO_MICRO_PRECIO_MAX,
@@ -593,6 +597,7 @@ def _shown_rows() -> List[Dict[str, Any]]:
         (_snapshot.get("rows") or [])
         + (_snapshot.get("rows_mercado2") or [])
         + (_snapshot.get("rows_micro") or [])
+        + (_snapshot.get("rows_estables") or [])
     )
 
 
@@ -1099,6 +1104,23 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # no cambia el fallback, el resolver, ni los conteos de auditoría.
     rows_mercado2 = [r for r in rows if r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT]
     rows = [r for r in rows if not (r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT)]
+    # Estables (2026-12-10, pedido explícito): las 10 que suben más parejo desde
+    # que abrió el premarket. Se eligen entre las que más suben hoy y operaron en
+    # la última jornada; ver `stable_risers`.
+    rows_estables: List[Dict[str, Any]] = []
+    estables_candidatas = 0
+    estables_cumplen = 0
+    try:
+        pool = [
+            r for r in rows
+            if r["price"] is not None and (r["change_pct"] or 0) > 0 and _bucket(r) == 0
+        ][:stable_risers.POOL_SIZE]
+        estables_candidatas = len(pool)
+        series = stable_risers.fetch_series([r["symbol"] for r in pool])
+        rows_estables, estables_cumplen = stable_risers.rank(pool, series)
+    except Exception:
+        pass  # Estables es solo presentación: nunca puede tumbar el ciclo de Mercado
+
     micro_orig = [
         r for r in rows
         if r["price"] is not None and r["price"] <= MERCADO_MICRO_PRECIO_MAX
@@ -1106,7 +1128,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     rows = rows[:MERCADO_TOP_N]
     try:
         en_principal = {id(r) for r in rows}
-        _attach_spark(rows + rows_mercado2 + [r for r in micro_orig if id(r) not in en_principal])
+        _attach_spark(rows + rows_mercado2 + [r for r in micro_orig if id(r) not in en_principal] + rows_estables)
     except Exception:
         pass  # el gráfico es solo presentación: nunca puede tumbar el ciclo de Mercado
     # Copias: una acción puede estar en Mercado y en Micro con un rank distinto.
@@ -1123,6 +1145,9 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         _snapshot["rows"] = rows
         _snapshot["rows_mercado2"] = rows_mercado2
         _snapshot["rows_micro"] = rows_micro
+        _snapshot["rows_estables"] = rows_estables
+        _snapshot["estables_candidatas"] = estables_candidatas
+        _snapshot["estables_cumplen"] = estables_cumplen
         _snapshot["sin_pct_n"] = sin_pct_n
         _snapshot["sin_pct_muestra"] = sin_pct_muestra
         _snapshot["total_universe"] = len(originals)

@@ -32,6 +32,7 @@
       <button class="nav-item" data-view="mercado"><span class="nav-icon">📈</span>Mercado</button>
       <button class="nav-item" data-view="mercado-2"><span class="nav-icon">⚠️</span>Mercado 2</button>
       <button class="nav-item" data-view="mercado-micro"><span class="nav-icon">🪙</span>Mercado ≤ $1</button>
+      <button class="nav-item" data-view="mercado-estables"><span class="nav-icon">⭐</span>Estables</button>
       <button class="nav-item" data-view="etfs-normales"><span class="nav-icon">📦</span>ETFs Normales</button>
       <button class="nav-item" data-view="microcap"><span class="nav-icon">🪙</span>Microcap</button>
       <button class="nav-item" data-view="volumen"><span class="nav-icon">📊</span>Volumen</button>
@@ -108,6 +109,26 @@
         <div class="panel panel-full">
           <input type="text" id="mercado2-search" class="mercado-search" placeholder="Buscar símbolo...">
           <div id="mercado2-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+        </div>
+      </section>
+
+      <!-- ================= ESTABLES (2026-12-10, pedido explícito) -- las 10
+           que suben más parejo desde que abrió el premarket, para seguir su
+           evolución. Herramienta de seguimiento, no recomendación. ================= -->
+      <section id="view-mercado-estables" class="view">
+        <div class="view-head">
+          <div class="eyebrow">Subida más pareja desde el premarket</div>
+          <h1>Estables</h1>
+          <div class="view-sub" id="estables-meta">las 10 acciones que suben de forma más estable</div>
+        </div>
+        <div class="panel panel-full">
+          <div id="estables-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+          <div class="view-sub" style="margin-top:14px">
+            <strong>Cómo se elige:</strong> entre las que más suben hoy, se miden las velas de 5 minutos desde el primer precio del premarket.
+            <em>Estabilidad</em> = qué tan recta es la subida (100% = perfecta). <em>Caída máx.</em> = el mayor retroceso desde un máximo.
+            Solo entran las que suben al menos 3%, con estabilidad de 50% o más y sin caídas máximas mayores a 15% ni grandes frente a lo que ganaron.
+            Es una herramienta de seguimiento: no asegura que sigan subiendo ni es una recomendación de compra.
+          </div>
         </div>
       </section>
 

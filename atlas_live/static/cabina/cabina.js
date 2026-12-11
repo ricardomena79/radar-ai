@@ -565,6 +565,7 @@ async function fetchMercado() {
   renderMercado();
   renderMercado2();
   renderMercadoMicro();
+  renderEstables();
 }
 
 function _mercadoAgeLabel(generatedAtIso) {
@@ -730,6 +731,38 @@ function renderMercadoMicro() {
   listEl.innerHTML = filtered.length
     ? _mercadoRowsHtml(filtered)
     : `<div class="empty-state small">Sin resultados para "${_mercadoMicroSearch}".</div>`;
+}
+
+/* Estables (2026-12-10, pedido explícito): las que suben más parejo desde el
+ * premarket. Vienen en la misma respuesta de /api/mercado (`rows_estables`). */
+function renderEstables() {
+  const listEl = document.getElementById("estables-list");
+  const metaEl = document.getElementById("estables-meta");
+  if (!listEl || !metaEl) return;
+  const rows = _mercado.rows_estables || [];
+  metaEl.textContent = `${rows.length} de ${_mercado.estables_cumplen || 0} que cumplen los criterios · ${_mercado.estables_candidatas || 0} revisadas · ${_mercadoAgeLabel(_mercado.generated_at)}`;
+  if (!rows.length) {
+    listEl.innerHTML = `<div class="empty-state small">Todavía ninguna cumple: hacen falta unos 50 minutos de datos desde el premarket y una subida pareja de al menos 3%.</div>`;
+    return;
+  }
+  listEl.innerHTML = rows.map((r) => {
+    const isUp = (r.change_pct ?? 0) >= 0;
+    const priceText = r.price != null ? r.price.toFixed(r.price < 1 ? 4 : 2) : "--";
+    const pct = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+    const detalle = `Estabilidad ${r.estabilidad_pct.toFixed(0)}% · caída máx. ${r.caida_max_pct.toFixed(1)}% · ` +
+      `${r.velas_alza_pct.toFixed(0)}% de velas al alza · ${r.retroceso_pct.toFixed(1)}% bajo su máximo`;
+    return `
+      <div class="mercado-row" data-symbol="${r.symbol}">
+        <div class="mercado-logo">${r.rank}</div>
+        <div class="mercado-id">
+          <div class="mercado-name">${r.name || r.symbol}</div>
+          <div class="mercado-ticker">${r.symbol} · ${detalle}</div>
+        </div>
+        <div class="mercado-price">${priceText}</div>
+        <div class="mercado-change-pct"><span class="mercado-up" title="Subida desde el primer precio del día (premarket)">${pct(r.desde_pre_pct)}</span></div>
+        ${_sparklineSvg(r.sparkline, isUp)}
+      </div>`;
+  }).join("");
 }
 
 function startMercadoPolling() {
@@ -1866,7 +1899,7 @@ const CABINA_SOLO_MERCADO = true;
 
 function initSoloMercado() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    if (!["mercado", "mercado-2", "mercado-micro"].includes(btn.dataset.view)) btn.style.display = "none";
+    if (!["mercado", "mercado-2", "mercado-micro", "mercado-estables"].includes(btn.dataset.view)) btn.style.display = "none";
   });
   setupSidebar();
   activateView("mercado");

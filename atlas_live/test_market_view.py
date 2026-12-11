@@ -21,6 +21,7 @@ def _yahoo_compartido_limpio(monkeypatch):
     mv._live_ticks.clear()
     mv._live_ticks.clear()
     monkeypatch.setattr(mv, "_fetch_spark", lambda symbols: {})  # nunca red real en tests
+    monkeypatch.setattr(mv.stable_risers, "fetch_series", lambda symbols: {})  # idem: Estables sin red
     yield
     mv._reset_yahoo_shared_state()
     mv._spark_cache.clear()
