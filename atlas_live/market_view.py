@@ -933,6 +933,20 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
                     is_stale=not fresco, price_basis="yahoo_fresh" if fresco else "yahoo_stale",
                 )
 
+        # (2026-12-11, caso real YSXT +100,9%: sin operaciones por ~6 min, su dato
+        # de Yahoo superaba los 180 s y el resolver devolvía la COPIA de un ciclo
+        # anterior, que el ranking manda al grupo de "cache" y la sacaba del top.)
+        # Un dato de Yahoo, aunque esté "vencido", nunca es más viejo que esa
+        # copia (que salió de Yahoo antes): se usa y se marca STALE.
+        if (session_now not in EXT_DAY_SESSIONS and yahoo_q is not None
+                and yahoo_q.last_price is not None
+                and resuelto.source in ("cache", "sin_dato")):
+            resuelto = dataclasses.replace(
+                resuelto, price=yahoo_q.last_price, previous_close=yahoo_q.previous_close,
+                change_pct=yahoo_q.change_percent, source="yahoo", timestamp=yahoo_q.timestamp,
+                is_stale=True, price_basis="yahoo_stale",
+            )
+
         if resuelto.source == "sin_dato":
             sin_dato_count += 1
             rows.append({

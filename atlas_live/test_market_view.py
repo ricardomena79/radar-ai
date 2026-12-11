@@ -1516,3 +1516,31 @@ def test_ranking_no_manda_al_fondo_a_la_que_opera_poco_pero_si_a_la_que_no_opera
     simbolos = [r["symbol"] for r in mv.get_market_snapshot()["rows"]]
     assert simbolos[0] == "YSXT"
     assert simbolos[-1] == "ASPCR"
+
+
+def test_dato_vencido_de_yahoo_gana_a_la_copia_guardada_y_no_saca_a_la_accion_del_top(monkeypatch):
+    """Caso real YSXT 2026-12-11 (+100,9% en Yahoo/TradingView, ausente en Atlas): sin
+    operar ~6 min su dato de Yahoo supera los 180 s; el resolver devolvia la copia de un
+    ciclo anterior (source cache) y el ranking la mandaba detras de todas las demas."""
+    mv._last_known_by_symbol.clear()
+    ahora = datetime.now(timezone.utc)
+
+    def q(sym, price, pct, prev, edad_s):
+        x = _FakeQuote(sym, price, pct, previous_close=prev)
+        x.timestamp = ahora - timedelta(seconds=edad_s)
+        return x
+
+    otras = {f"A{i:02d}": q(f"A{i:02d}", 10.0, 1.0 + i / 100, 9.9, 5) for i in range(25)}
+    quotes = dict(otras)
+    quotes["YSXT"] = q("YSXT", 6.0, 80.0, 3.34, 5)  # ciclo 1: fresca
+    _patch(monkeypatch, list(quotes), {}, yahoo_quotes_by_symbol=quotes)
+    mv.run_market_cycle_once()
+
+    quotes["YSXT"] = q("YSXT", 6.71, 100.9, 3.34, 400)  # ciclo 2: sin operar hace 6 min
+    mv.run_market_cycle_once()
+    filas = mv.get_market_snapshot()["rows"]
+    assert filas[0]["symbol"] == "YSXT"
+    assert filas[0]["source"] == "yahoo"
+    assert filas[0]["change_pct"] == 100.9
+    assert filas[0]["price"] == 6.71
+    assert filas[0]["data_status"] == "STALE"
