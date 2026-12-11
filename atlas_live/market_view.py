@@ -48,7 +48,7 @@ from atlas.data.providers.base import RateLimitError
 from atlas.data.providers.tradier_provider import TRADIER_CHUNK_SIZE, TradierProvider
 from atlas.data.providers.tradier_symbol_map import normalize
 from atlas.data.universe import load_universe
-from atlas_live import stable_risers
+from atlas_live import perdedoras, stable_risers
 from atlas_live.data_fusion import finnhub_shared_budget, yahoo_shared_pause
 from atlas_live.data_fusion.finnhub_provider import FinnhubProvider
 from atlas_live.data_fusion.multi_source_resolver import (
@@ -180,6 +180,8 @@ _snapshot: Dict[str, Any] = {
     "mercado2_umbral_pct": MERCADO2_UMBRAL_PCT,
     "rows_micro": [],
     "rows_estables": [],
+    "rows_perdedoras": [],
+    "perdedoras_fecha": None,
     "estables_candidatas": 0,
     "estables_cumplen": 0,
     "sin_pct_n": 0,
@@ -598,6 +600,7 @@ def _shown_rows() -> List[Dict[str, Any]]:
         + (_snapshot.get("rows_mercado2") or [])
         + (_snapshot.get("rows_micro") or [])
         + (_snapshot.get("rows_estables") or [])
+        + (_snapshot.get("rows_perdedoras") or [])
     )
 
 
@@ -608,7 +611,7 @@ def _fast_refresh_once() -> int:
         return 0
     with _state_lock:
         shown = _shown_rows()
-        symbols = list(dict.fromkeys(r["symbol"] for r in shown if r.get("price") is not None))
+        symbols = list(dict.fromkeys(r["symbol"].replace(".", "-") for r in shown if r.get("price") is not None))
     if not symbols:
         return 0
     try:
@@ -629,7 +632,7 @@ def _fast_refresh_once() -> int:
     updated = 0
     with _state_lock:
         for r in _shown_rows():
-            q = by_symbol.get(r["symbol"])
+            q = by_symbol.get(r["symbol"].replace(".", "-"))
             if q is None or q.last_price is None or not es_fresco_independiente(q, now_utc):
                 continue
             price = q.last_price
@@ -1121,6 +1124,24 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     except Exception:
         pass  # Estables es solo presentación: nunca puede tumbar el ciclo de Mercado
 
+    # Perdedoras (2026-12-11, pedido explícito): lista diaria del usuario, con su
+    # propia consulta a Yahoo (incluye warrants/rights que no están en el universo).
+    rows_perdedoras: List[Dict[str, Any]] = []
+    perdedoras_fecha = None
+    try:
+        lista = perdedoras.load_list()
+        perdedoras_fecha = lista["fecha"]
+        if lista["simbolos"]:
+            ysyms = [i.get("yahoo") or i["symbol"].replace(".", "-") for i in lista["simbolos"]]
+            quotes_p = _fetch_yahoo_chunk(ysyms)
+            rows_perdedoras = perdedoras.build_rows(
+                lista["simbolos"], quotes_p, now_utc, es_fresco_independiente,
+                lambda q: _con_cambio_del_dia(q, session_now),
+                lambda q: _ext_change_pct(q, session_now),
+            )
+    except Exception:
+        pass  # la lista es solo presentación: nunca puede tumbar el ciclo de Mercado
+
     micro_orig = [
         r for r in rows
         if r["price"] is not None and r["price"] <= MERCADO_MICRO_PRECIO_MAX
@@ -1128,7 +1149,7 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     rows = rows[:MERCADO_TOP_N]
     try:
         en_principal = {id(r) for r in rows}
-        _attach_spark(rows + rows_mercado2 + [r for r in micro_orig if id(r) not in en_principal] + rows_estables)
+        _attach_spark(rows + rows_mercado2 + [r for r in micro_orig if id(r) not in en_principal] + rows_estables + rows_perdedoras)
     except Exception:
         pass  # el gráfico es solo presentación: nunca puede tumbar el ciclo de Mercado
     # Copias: una acción puede estar en Mercado y en Micro con un rank distinto.
@@ -1146,6 +1167,8 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
         _snapshot["rows_mercado2"] = rows_mercado2
         _snapshot["rows_micro"] = rows_micro
         _snapshot["rows_estables"] = rows_estables
+        _snapshot["rows_perdedoras"] = rows_perdedoras
+        _snapshot["perdedoras_fecha"] = perdedoras_fecha
         _snapshot["estables_candidatas"] = estables_candidatas
         _snapshot["estables_cumplen"] = estables_cumplen
         _snapshot["sin_pct_n"] = sin_pct_n

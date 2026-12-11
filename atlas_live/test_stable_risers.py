@@ -67,6 +67,7 @@ def test_ciclo_de_mercado_publica_rows_estables(monkeypatch):
     mv._last_known_by_symbol.clear()
     mv._reset_yahoo_shared_state()
     monkeypatch.setattr(mv, "_fetch_spark", lambda symbols: {})  # nunca red real en tests
+    monkeypatch.setattr(mv.perdedoras, "load_list", lambda: {"fecha": None, "fuente": None, "simbolos": []})
     quotes = {
         "ESTA": _FakeQuote("ESTA", 1.20, 20.0, previous_close=1.0),
         "PICO": _FakeQuote("PICO", 1.08, 8.0, previous_close=1.0),

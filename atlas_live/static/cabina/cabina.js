@@ -566,6 +566,7 @@ async function fetchMercado() {
   renderMercado2();
   renderMercadoMicro();
   renderEstables();
+  renderPerdedoras();
 }
 
 function _mercadoAgeLabel(generatedAtIso) {
@@ -673,7 +674,7 @@ function _mercadoRowsHtml(rows) {
         <div class="mercado-logo">${_mercadoInitials(r.symbol)}</div>
         <div class="mercado-id">
           <div class="mercado-name">${r.name || r.symbol}</div>
-          <div class="mercado-ticker">${r.symbol}${r.ext_change_pct != null ? ` · ext ${r.ext_change_pct > 0 ? "+" : ""}${r.ext_change_pct.toFixed(2)}%` : ""}</div>
+          <div class="mercado-ticker">${r.display_symbol || r.symbol}${r.ext_change_pct != null ? ` · ext ${r.ext_change_pct > 0 ? "+" : ""}${r.ext_change_pct.toFixed(2)}%` : ""}${r.ref_pct != null ? ` · lista ${r.ref_pct.toFixed(2)}%` : ""}</div>
         </div>
         <div class="mercado-price">${priceText}</div>
         <div class="mercado-change-pct">${changePctText}</div>
@@ -763,6 +764,20 @@ function renderEstables() {
         ${_sparklineSvg(r.sparkline, isUp)}
       </div>`;
   }).join("");
+}
+
+/* Perdedoras (2026-12-11, pedido explícito): lista diaria de Racional, con datos
+ * de Atlas en vivo (`rows_perdedoras` de /api/mercado). */
+function renderPerdedoras() {
+  const listEl = document.getElementById("perdedoras-list");
+  const metaEl = document.getElementById("perdedoras-meta");
+  if (!listEl || !metaEl) return;
+  const rows = _mercado.rows_perdedoras || [];
+  const fecha = _mercado.perdedoras_fecha ? ` · lista del ${_mercado.perdedoras_fecha}` : "";
+  metaEl.textContent = `${rows.length} acciones${fecha} · ${_mercadoAgeLabel(_mercado.generated_at)}`;
+  listEl.innerHTML = rows.length
+    ? _mercadoRowsHtml(rows)
+    : `<div class="empty-state small">${_mercado.generated_at ? "No hay una lista cargada." : "Esperando el primer ciclo de Mercado..."}</div>`;
 }
 
 function startMercadoPolling() {
@@ -1899,7 +1914,7 @@ const CABINA_SOLO_MERCADO = true;
 
 function initSoloMercado() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    if (!["mercado", "mercado-2", "mercado-micro", "mercado-estables"].includes(btn.dataset.view)) btn.style.display = "none";
+    if (!["mercado", "mercado-2", "mercado-micro", "mercado-estables", "mercado-perdedoras"].includes(btn.dataset.view)) btn.style.display = "none";
   });
   setupSidebar();
   activateView("mercado");

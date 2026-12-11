@@ -33,6 +33,7 @@
       <button class="nav-item" data-view="mercado-2"><span class="nav-icon">⚠️</span>Mercado 2</button>
       <button class="nav-item" data-view="mercado-micro"><span class="nav-icon">🪙</span>Mercado ≤ $1</button>
       <button class="nav-item" data-view="mercado-estables"><span class="nav-icon">🚀</span>Subida continua</button>
+      <button class="nav-item" data-view="mercado-perdedoras"><span class="nav-icon">📉</span>Perdedoras</button>
       <button class="nav-item" data-view="etfs-normales"><span class="nav-icon">📦</span>ETFs Normales</button>
       <button class="nav-item" data-view="microcap"><span class="nav-icon">🪙</span>Microcap</button>
       <button class="nav-item" data-view="volumen"><span class="nav-icon">📊</span>Volumen</button>
@@ -129,6 +130,23 @@
             <em>Caída máx.</em> = el mayor retroceso desde un máximo. Solo entran las que suben al menos 3%, con continuidad de 60% o más,
             que siguen subiendo en la última hora y sin caídas máximas mayores a 15% ni grandes frente a lo que ganaron.
             Es una herramienta de seguimiento: no asegura que sigan subiendo ni es una recomendación de compra.
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PERDEDORAS (2026-12-11, pedido explícito) -- lista
+           diaria de Racional ("Top perdedoras") que se reemplaza cada día. ================= -->
+      <section id="view-mercado-perdedoras" class="view">
+        <div class="view-head">
+          <div class="eyebrow">Lista diaria de Racional</div>
+          <h1>Perdedoras</h1>
+          <div class="view-sub" id="perdedoras-meta">las que más cayeron</div>
+        </div>
+        <div class="panel panel-full">
+          <div id="perdedoras-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+          <div class="view-sub" style="margin-top:14px">
+            Ordenadas de la que más cae a la que menos, con el precio y el cambio de Atlas en vivo.
+            <em>Lista</em> = el % que mostraba Racional cuando se armó la lista.
           </div>
         </div>
       </section>
