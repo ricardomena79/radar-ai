@@ -48,7 +48,7 @@ from atlas.data.providers.base import RateLimitError
 from atlas.data.providers.tradier_provider import TRADIER_CHUNK_SIZE, TradierProvider
 from atlas.data.providers.tradier_symbol_map import normalize
 from atlas.data.universe import load_universe
-from atlas_live import perdedoras, stable_risers
+from atlas_live import perdedoras, rank_radar, stable_risers
 from atlas_live.data_fusion import finnhub_shared_budget, yahoo_shared_pause
 from atlas_live.data_fusion.finnhub_provider import FinnhubProvider
 from atlas_live.data_fusion.multi_source_resolver import (
@@ -547,6 +547,7 @@ FAST_ENABLED = _env_bool("ATLAS_MERCADO_FAST_ENABLED", True)
 FAST_SECONDS = _env_float("ATLAS_MERCADO_FAST_SECONDS", 3.0)
 FAST_SESSIONS = ("premarket", "regular", "afterhours")
 _fast_thread: Optional[threading.Thread] = None
+_radar_thread: Optional[threading.Thread] = None
 
 
 # Cambio del día fuera de la sesión regular (2026-12-09, pedido explícito:
@@ -668,6 +669,56 @@ def _fast_loop() -> None:
             except Exception:
                 pass
         if _stop.wait(FAST_SECONDS):
+            break
+
+
+def _radar_fetch(symbols: List[str]) -> Optional[Dict[str, Tuple[float, float]]]:
+    """Precio y cambio % frescos para el Radar de ascenso. Reutiliza lo que el
+    carril rápido acaba de traer y consulta a Yahoo solo por el resto. `None` si
+    la consulta falló o Yahoo está en pausa: ese instante no se mide."""
+    if yahoo_shared_pause.is_paused():
+        return None
+    by_query = {s.replace(".", "-"): s for s in symbols}
+    now = time.monotonic()
+    quotes: Dict[str, Any] = {}
+    with _yahoo_cache_lock:
+        for ysym in by_query:
+            hit = _yahoo_quote_cache.get(ysym)
+            if hit is not None and now - hit[0] < rank_radar.SAMPLE_SECONDS:
+                quotes[ysym] = hit[1]
+    missing = [y for y in by_query if y not in quotes]
+    if missing:
+        try:
+            nuevos = YahooFinanceLiveProvider().get_quotes_batch(missing)
+        except RateLimitError:
+            yahoo_shared_pause.trigger()
+            return None
+        except Exception:
+            return None
+        fetched_at = time.monotonic()
+        with _yahoo_cache_lock:
+            for q in nuevos:
+                _yahoo_quote_cache[q.symbol] = (fetched_at, q)
+        quotes.update({q.symbol: q for q in nuevos})
+    session = market_hours.get_session()
+    now_utc = datetime.now(timezone.utc)
+    out: Dict[str, Tuple[float, float]] = {}
+    for ysym, quote in quotes.items():
+        q = _con_cambio_del_dia(quote, session)
+        if ysym in by_query and q.last_price and q.change_percent is not None and es_fresco_independiente(q, now_utc):
+            out[by_query[ysym]] = (q.last_price, q.change_percent)
+    return out
+
+
+def _radar_loop() -> None:
+    while not _stop.is_set():
+        started = time.monotonic()
+        try:
+            session = market_hours.get_session()
+            rank_radar.tick(session, session in FAST_SESSIONS, _radar_fetch)
+        except Exception:
+            pass
+        if _stop.wait(max(0.5, rank_radar.SAMPLE_SECONDS - (time.monotonic() - started))):
             break
 
 
@@ -1121,6 +1172,12 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # no cambia el fallback, el resolver, ni los conteos de auditoría.
     rows_mercado2 = [r for r in rows if r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT]
     rows = [r for r in rows if not (r["change_pct"] is not None and r["change_pct"] > MERCADO2_UMBRAL_PCT)]
+    # Radar de ascenso (2026-12-27, pedido explícito): recibe las primeras del
+    # ranking ya ordenado para seguir sus posiciones; no lo modifica.
+    try:
+        rank_radar.set_pool([r for r in rows[:rank_radar.POOL_SIZE] if _bucket(r) == 0])
+    except Exception:
+        pass  # es solo seguimiento: nunca puede tumbar el ciclo de Mercado
     # Estables (2026-12-10, pedido explícito): las 10 que suben más parejo desde
     # que abrió el premarket. Se eligen entre las que más suben hoy y operaron en
     # la última jornada; ver `stable_risers`.
@@ -1271,6 +1328,10 @@ def start_market_view() -> None:
     if FAST_ENABLED and _fast_thread is None:
         _fast_thread = threading.Thread(target=_fast_loop, daemon=True, name="market_view_fast")
         _fast_thread.start()
+    global _radar_thread
+    if rank_radar.ENABLED and _radar_thread is None:
+        _radar_thread = threading.Thread(target=_radar_loop, daemon=True, name="rank_radar")
+        _radar_thread.start()
 
 
 def request_stop() -> None:

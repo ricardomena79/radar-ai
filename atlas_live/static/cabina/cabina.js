@@ -780,6 +780,119 @@ function renderPerdedoras() {
     : `<div class="empty-state small">${_mercado.generated_at ? "No hay una lista cargada." : "Esperando el primer ciclo de Mercado..."}</div>`;
 }
 
+/* Radar de ascenso (2026-12-27, pedido explícito): posiciones ganadas o
+ * perdidas en 30 s, 60 s y 10 min, ya calculadas por el backend
+ * (/api/radar-ascenso). Solo consulta mientras la sección está abierta. */
+const RADAR_POLL_MS = 2000;
+const RADAR_FLASH_MS = 2500;
+let _radar = null;
+let _radarFiltro = "todas";
+let _radarFuertes = null;        // las que ya estaban en "fuerte" en la lectura anterior
+const _radarFlash = new Map();   // símbolo -> cuándo empezó a iluminarse
+
+async function fetchRadar() {
+  if (document.hidden || !document.getElementById("view-radar-ascenso").classList.contains("active")) return;
+  try {
+    const res = await fetch("/api/radar-ascenso");
+    if (!res.ok) throw new Error(res.status);
+    _radar = await res.json();
+  } catch (err) {
+    document.getElementById("radar-meta").textContent = "Sin conexión con Atlas: lo que se ve puede estar atrasado";
+    return;
+  }
+  const fuertes = new Set(_radar.rows.filter((r) => r.ritmo === "fuerte").map((r) => r.symbol));
+  fuertes.forEach((s) => { if (_radarFuertes && !_radarFuertes.has(s)) _radarFlash.set(s, Date.now()); });
+  _radarFuertes = fuertes;
+  renderRadar();
+}
+
+function _radarMov(n) {
+  if (n == null) return '<span class="radar-igual" title="Todavía no hay historial para comparar">—</span>';
+  if (n > 0) return `<span class="mercado-up">↑ ${n}</span>`;
+  if (n < 0) return `<span class="mercado-down">↓ ${-n}</span>`;
+  return '<span class="radar-igual">= 0</span>';
+}
+
+const RADAR_RITMO = {
+  fuerte: "Aceleración fuerte", subiendo: "Subiendo", lento: "Sube lento",
+  bajando: "Perdiendo posiciones", estable: "Estable", nueva: "Nueva en la lista",
+};
+
+function _radarRowsHtml(rows) {
+  const ahora = Date.now();
+  const signo = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
+  const cabecera = `
+    <div class="radar-row radar-head">
+      <div>#</div><div>Ticker</div><div>Precio</div><div>Subida</div><div>Mov. rank<small>30 s</small></div><div>Aceleración<small>60 s</small></div>
+    </div>`;
+  return cabecera + rows.map((r) => {
+    const transcurrido = ahora - (_radarFlash.get(r.symbol) ?? -Infinity);
+    const flash = transcurrido < RADAR_FLASH_MS;
+    const diez = r.mov_10m ? ` · ${r.mov_10m > 0 ? "↑" : "↓"}${Math.abs(r.mov_10m)} en 10 min` : "";
+    const acel = r.nueva_60s
+      ? `<span class="mercado-up">↑ ${r.mov_60s_minimo}+</span>`
+      : `${_radarMov(r.mov_60s)}${r.acelera && r.sube_rapido ? " 🔥" : ""}`;
+    return `
+      <div class="radar-row${flash ? " radar-flash" : ""}"${flash ? ` style="animation-delay:-${transcurrido}ms"` : ""} data-symbol="${r.symbol}">
+        <div class="radar-pos">${r.rank}</div>
+        <div class="mercado-id">
+          <div class="mercado-name">${r.symbol}</div>
+          <div class="mercado-ticker radar-detalle" title="${r.name}">${RADAR_RITMO[r.ritmo] || "Midiendo..."}${diez}</div>
+        </div>
+        <div class="mercado-price">${r.price.toFixed(r.price < 1 ? 4 : 2)}</div>
+        <div class="mercado-change-pct"><span class="${r.change_pct >= 0 ? "mercado-up" : "mercado-down"}">${signo(r.change_pct)}</span></div>
+        <div class="radar-num">${_radarMov(r.mov_30s)}</div>
+        <div class="radar-num">${acel}<small>${r.precio_60s_pct != null ? `precio ${signo(r.precio_60s_pct)}` : ""}</small></div>
+      </div>`;
+  }).join("");
+}
+
+function renderRadar() {
+  if (!_radar) return;
+  const vacio = (t) => `<div class="empty-state small">${t}</div>`;
+  const rows = _radar.rows;
+  const sesiones = { closed: "mercado cerrado", overnight: "sesión nocturna" };
+  let estado;
+  if (!_radar.activo) estado = `En pausa: ${sesiones[_radar.session] || "esperando la sesión"}. Funciona en premarket, horario regular y after-hours.`;
+  else if (!rows.length) estado = "Esperando el primer ciclo de Mercado...";
+  else {
+    const min = _radar.historial_s < 60 ? ` · juntando historial (${_radar.historial_s} de 60 s)` : "";
+    const after = _radar.session === "afterhours" ? " · en after-hours el ranking usa el cambio del día ya cerrado, así que casi no se mueve" : "";
+    estado = `${rows.length} primeras del ranking · ${_mercadoAgeLabel(_radar.generated_at)}${min}${after}`;
+  }
+  document.getElementById("radar-meta").textContent = estado;
+  document.getElementById("radar-early-sub").textContent = `fuera de las ${_radar.fuera_del_top} primeras, pero avanzando con fuerza`;
+
+  const early = rows.filter((r) => r.early).sort((a, b) => b.impulso - a.impulso).slice(0, 10);
+  document.getElementById("radar-early").innerHTML = early.length ? _radarRowsHtml(early)
+    : vacio(_radar.activo && _radar.historial_s >= 60 ? "Ninguna acción cumple ahora." : "Necesita un minuto de datos con el mercado activo.");
+
+  let lista = rows, sinFilas = estado;
+  if (_radarFiltro === "subiendo") {
+    lista = rows.filter((r) => r.sube_rapido).sort((a, b) => b.impulso - a.impulso);
+    if (rows.length) sinFilas = "Ninguna acción está ganando posiciones con el precio al alza en el último minuto.";
+  } else if (_radarFiltro === "perdiendo") {
+    lista = rows.filter((r) => r.mov_60s < 0).sort((a, b) => a.impulso - b.impulso);
+    if (rows.length) sinFilas = "Ninguna acción perdió posiciones en el último minuto.";
+  }
+  document.getElementById("radar-list").innerHTML = lista.length ? _radarRowsHtml(lista) : vacio(sinFilas);
+}
+
+function initRadarAscenso() {
+  document.querySelectorAll(".radar-filtro").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      _radarFiltro = btn.dataset.radarFiltro;
+      document.querySelectorAll(".radar-filtro").forEach((b) => {
+        b.classList.toggle("active", b === btn);
+        b.setAttribute("aria-pressed", b === btn);
+      });
+      renderRadar();
+    });
+  });
+  fetchRadar();
+  setInterval(fetchRadar, RADAR_POLL_MS);
+}
+
 function startMercadoPolling() {
   fetchMercado();
   setInterval(fetchMercado, MERCADO_POLL_MS);
@@ -1710,6 +1823,7 @@ function initHistoricoView() {
 }
 
 const LAZY_VIEW_INIT = {
+  "radar-ascenso": initRadarAscenso,
   "learning": initLearningView,
   "prediction-journal": initPredictionJournalView,
   "exit-journal": initExitJournalView,
@@ -1914,7 +2028,7 @@ const CABINA_SOLO_MERCADO = true;
 
 function initSoloMercado() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
-    if (!["mercado", "mercado-2", "mercado-micro", "mercado-estables", "mercado-perdedoras"].includes(btn.dataset.view)) btn.style.display = "none";
+    if (!["mercado", "radar-ascenso", "mercado-2", "mercado-micro", "mercado-estables", "mercado-perdedoras"].includes(btn.dataset.view)) btn.style.display = "none";
   });
   setupSidebar();
   activateView("mercado");

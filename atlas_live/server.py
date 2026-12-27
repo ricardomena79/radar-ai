@@ -155,7 +155,7 @@ unified_detector.start_shadow_detector()
 # atlas_decision_core.py, scan_worker.py, radar_worker.py ni ningún
 # módulo de aprendizaje. Se habilita/deshabilita por
 # ATLAS_MARKET_VIEW_ENABLED (default: encendido).
-from atlas_live import market_view
+from atlas_live import market_view, rank_radar
 market_view.start_market_view()
 
 # ETFs Normales (2026-09-20, autorizado explícitamente): ranking en vivo,
@@ -441,6 +441,15 @@ def api_mercado():
     ningún costo adicional. Completamente aislado de cualquier decisión
     de Atlas -- ver docstring de `atlas_live/market_view.py`."""
     return jsonify(market_view.get_market_snapshot())
+
+
+@app.route("/api/radar-ascenso")
+def api_radar_ascenso():
+    """Radar de ascenso (2026-12-27, pedido explícito): posiciones ganadas o
+    perdidas en el ranking de Mercado en 30 s, 60 s y 10 min. Público, sin
+    token. Solo lectura del snapshot ya calculado -- NUNCA dispara una consulta
+    nueva. Ver docstring de `atlas_live/rank_radar.py`."""
+    return jsonify(rank_radar.get_snapshot())
 
 
 @app.route("/api/etfs-normales")

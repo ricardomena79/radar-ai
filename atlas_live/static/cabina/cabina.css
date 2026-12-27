@@ -248,6 +248,22 @@ body{
 /* ---------- universo yahoo (sector independiente de Universo Racional) ---------- */
 .panel-full{margin-top:18px;}
 
+/* ---------- radar de ascenso ---------- */
+.radar-filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.radar-filtro{padding:7px 13px;border:1px solid var(--border-strong);border-radius:999px;background:var(--surface);color:var(--text-dim);font:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+.radar-filtro.active{background:var(--accent);border-color:var(--accent);color:#fff;}
+.radar-row{display:grid;grid-template-columns:30px minmax(0,1fr) 66px 78px 72px 96px;align-items:center;gap:10px;padding:7px 6px;border-top:1px solid var(--border);border-radius:6px;}
+.radar-head{border-top:none;font-size:10.5px;font-weight:600;color:var(--text-faint);text-align:right;}
+.radar-head>:nth-child(-n+2){text-align:left;}
+.radar-row small{display:block;font-size:10px;font-weight:400;color:var(--text-faint);white-space:nowrap;}
+.radar-pos,.radar-num{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:600;}
+.radar-pos{color:var(--text-faint);}
+.radar-num{text-align:right;}
+.radar-igual{color:var(--text-faint);}
+.radar-detalle{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.radar-flash{animation:radar-flash 2.5s ease-out;}
+@keyframes radar-flash{from{background:rgba(14,159,110,.38);}to{background:transparent;}}
+
 .yahoo-top-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
 .yahoo-top-title{font-family:"Sora",sans-serif;font-weight:600;font-size:14px;}
 .yahoo-top-sub{font-size:11px;color:var(--text-faint);}

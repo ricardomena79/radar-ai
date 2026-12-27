@@ -30,6 +30,7 @@
     <nav id="sidebar-nav">
       <button class="nav-item active" data-view="inicio"><span class="nav-icon">🏠</span>Inicio</button>
       <button class="nav-item" data-view="mercado"><span class="nav-icon">📈</span>Mercado</button>
+      <button class="nav-item" data-view="radar-ascenso"><span class="nav-icon">📡</span>Radar de ascenso</button>
       <button class="nav-item" data-view="mercado-2"><span class="nav-icon">⚠️</span>Mercado 2</button>
       <button class="nav-item" data-view="mercado-micro"><span class="nav-icon">🪙</span>Mercado ≤ $1</button>
       <button class="nav-item" data-view="mercado-estables"><span class="nav-icon">🚀</span>Subida continua</button>
@@ -95,6 +96,36 @@
         <div class="panel panel-full">
           <input type="text" id="mercado-search" class="mercado-search" placeholder="Buscar símbolo...">
           <div id="mercado-list"><div class="empty-state small">Esperando el primer ciclo de Mercado...</div></div>
+        </div>
+      </section>
+
+      <!-- ================= RADAR DE ASCENSO (2026-12-27, pedido explícito) --
+           quién gana o pierde posiciones ahora. Solo seguimiento: el ranking
+           de Mercado no cambia. ================= -->
+      <section id="view-radar-ascenso" class="view">
+        <div class="view-head">
+          <div class="eyebrow">Quién está ganando posiciones ahora</div>
+          <h1>Radar de ascenso</h1>
+          <div class="view-sub" id="radar-meta">comparando posiciones cada 5 segundos</div>
+        </div>
+        <div class="panel panel-full">
+          <div class="panel-head"><span class="panel-title">⚡ Early Momentum</span><span class="panel-sub" id="radar-early-sub">todavía no están arriba, pero avanzan con fuerza</span></div>
+          <div id="radar-early"></div>
+        </div>
+        <div class="panel panel-full">
+          <div class="radar-filtros" role="group" aria-label="Filtro del radar">
+            <button class="radar-filtro active" data-radar-filtro="todas" aria-pressed="true">Todas</button>
+            <button class="radar-filtro" data-radar-filtro="subiendo" aria-pressed="false">Subiendo más rápido</button>
+            <button class="radar-filtro" data-radar-filtro="perdiendo" aria-pressed="false">Perdiendo posiciones</button>
+          </div>
+          <div id="radar-list"></div>
+          <div class="view-sub" style="margin-top:14px">
+            <strong>Cómo se lee:</strong> <em>Mov. rank</em> = posiciones ganadas o perdidas en 30 segundos.
+            <em>Aceleración 60 s</em> = posiciones en 60 segundos y cuánto cambió el precio en ese minuto; 🔥 = avanzó más en los últimos 30 segundos que en los 30 anteriores.
+            La fila se ilumina en verde cuando gana 5 o más posiciones en 30 segundos y el precio también sube.
+            <em>Nueva</em> = hace un minuto no estaba en la lista. <em>—</em> = todavía no hay historial para comparar.
+            Es una herramienta de seguimiento: no asegura que sigan subiendo ni es una recomendación de compra.
+          </div>
         </div>
       </section>
 

@@ -478,3 +478,22 @@ Como siguiente prioridad, el usuario pidió reemplazar el panel "Calidad del Mer
 **Justificación**: decisión directa y definitiva del usuario -- "En producción no puede existir ningún componente MOCK. Si un panel no tiene información real, debe mostrar un estado honesto. Prefiero un panel vacío antes que un dato inventado." Un ejemplo simulado en pantalla puede confundirse con un dato real; el estado honesto no.
 
 **Impacto esperado / verificación**: nuevo `/api/config`; frontend reconectado (6 secciones) a datos reales o estados honestos; `mock_data.js` borrado; cero referencias de código a `MOCK.` y cero texto "MOCK" visible. Pruebas nuevas `atlas_live/test_config_endpoint.py` (5 casos: intervalo, umbrales, techo microcap, horario/sellado, y sanidad de que la respuesta no trae marcas de ejemplo). Suite offline en verde (atlas_live 71/71). Verificado en navegador (servidor local): sin errores de consola; los 6 paneles muestran datos reales o el estado honesto correcto ("Sin evidencia suficiente", "Sin alertas registradas", "Esperando el primer escaneo", config real, ETF honesto); "MOCK" visible = 0.
+
+---
+
+## 2026-12-27 -- Radar de ascenso: quién gana posiciones ahora
+
+**Problema/necesidad**: el ranking de Mercado muestra cuánto sube cada acción, pero no cuál está acelerando y cuál lleva rato quieta. Pedido explícito del usuario, incluida la restricción "no cambiaría el algoritmo de ranking que ya tenemos".
+
+**Decisión tomada**: capa de seguimiento aparte (`atlas_live/rank_radar.py`, `/api/radar-ascenso`, sección "Radar de ascenso" en la Cabina). Cada 5 s guarda la posición y el precio de las 200 primeras de Mercado y compara contra hace 30 s, 60 s y 10 min. Filtros Todas / Subiendo más rápido / Perdiendo posiciones, fila iluminada al acelerar, y panel Early Momentum.
+
+**Criterios (umbrales iniciales, SIN calibrar con sesiones reales; configurables por entorno `ATLAS_RADAR_ASCENSO_*`)**:
+- Aceleración fuerte: 5+ posiciones en 30 s con el precio al alza (0,5%+ en 60 s).
+- Early Momentum: fuera de las 10 primeras, 5+ posiciones en 60 s, sigue avanzando y el precio subió 1%+; o entró a la lista en el último minuto saltando al menos 50 puestos.
+- "Subiendo más rápido" ordena por avance relativo (`ln(puesto antes / puesto ahora)`), no por puestos brutos: abajo del ranking las acciones están pegadas y una variación mínima mueve muchos puestos.
+
+**Límites conocidos**: fuera de las 200 primeras los precios se renuevan hasta cada 90 s, así que una acción de más abajo se detecta recién al entrar a la lista. En after-hours el ranking usa el cambio del día ya cerrado y casi no se mueve. De noche y con mercado cerrado queda en pausa. Un reinicio borra el historial.
+
+**Costo**: reutiliza los precios del carril rápido; agrega como máximo una consulta por lote a Yahoo cada 5 s y respeta la pausa compartida por rate-limit. Se apaga con `ATLAS_RADAR_ASCENSO_ENABLED=false`.
+
+**Estado**: construido y probado con datos simulados. Falta su primera validación con el mercado abierto.
