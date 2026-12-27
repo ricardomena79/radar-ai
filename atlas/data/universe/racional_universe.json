@@ -54148,5 +54148,80 @@
     "symbol": "RITR",
     "name": "Reitar Logtech Holdings Limited",
     "type": "EQUITY"
+  },
+  {
+    "symbol": "EGGZ",
+    "name": "NestYield Active Treasury Income ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "ENGY",
+    "name": "Expion Energy, Inc.",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "DQDE",
+    "name": "FT Vest Nasdaq-100 Dual Directional Buffer ETF - December",
+    "type": "ETF"
+  },
+  {
+    "symbol": "ANGV",
+    "name": "SEI Ang Research Enhanced U.S. Large Cap Value ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "ANGG",
+    "name": "SEI Ang Research Enhanced U.S. Large Cap Growth ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "SFLO",
+    "name": "VictoryShares Small Cap Free Cash Flow ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "RWTPB",
+    "name": "Redwood Trust, Inc. - 12.00% Series B Preferred Stock",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "IPXX",
+    "name": "Inflection Point Mach X Bleichroeder Corp - Class A Shares",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "IPXXU",
+    "name": "Inflection Point Mach X Bleichroeder Corp - Units",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "OAKH",
+    "name": "Oak Hill Bio Inc.",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "QNDP",
+    "name": "State Street Nasdaq Equity Premium Yield ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "QNDB",
+    "name": "State Street Nasdaq 100 Laddered 10% Buffer ETF",
+    "type": "ETF"
+  },
+  {
+    "symbol": "AATD",
+    "name": "Serapha Bio, Inc.",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "AXNX",
+    "name": "Axonex AI Group Limited - Class A Ordinary Shares",
+    "type": "EQUITY"
+  },
+  {
+    "symbol": "JENAR",
+    "name": "Jena Acquisition Corporation II Rights",
+    "type": "EQUITY"
   }
 ]
