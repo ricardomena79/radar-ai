@@ -141,6 +141,7 @@ def test_token_correcto_en_overnight_usa_yahoo_y_no_llama_a_tradier(monkeypatch)
     provider = _FakeTradierProvider()
     _patch_universo_falso(monkeypatch, provider)
     monkeypatch.setattr(mv.market_hours, "get_session", lambda now=None: "overnight")
+    monkeypatch.setattr(mv, "_barrer_overnight", lambda syms: None)
 
     def _fake_yahoo_batch(symbols):
         quotes = {s: _FakeQuote(s, 10.5, 1.5, price_is_stale=False) for s in symbols}

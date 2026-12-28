@@ -64,17 +64,49 @@ SOURCE_NAME = "yahoo_finance"
 BATCH_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 
 # Sesión nocturna (2026-12-28, verificado en vivo): Yahoo solo entrega
-# `overnightMarketPrice` si se pide `overnightPrice=true`. Se guarda aparte, y no
-# en `Quote.price_overnight`, porque ese campo cambia lo que elige el resolver de
-# todas las vistas: hoy solo lo usa el Radar de ascenso.
+# `overnightMarketPrice` si se pide `overnightPrice=true`, pero esa respuesta ya NO
+# trae `postMarketPrice`: por eso es una consulta aparte y nunca reemplaza a la
+# normal (mezclarlas cambió el precio de Mercado: ENLV 0,30 -> 1,395). Tampoco va
+# en `Quote.price_overnight`, que cambia lo que elige el resolver de todas las
+# vistas: hoy solo lo usan Mercado de noche y el Radar de ascenso.
 # símbolo de Yahoo -> (precio, cambio % vs. último cierre regular, epoch)
 overnight_quotes: Dict[str, Tuple[float, float, int]] = {}
 
 
-def _guardar_overnight(symbol: str, info: Dict[str, Any]) -> None:
-    precio, pct, epoch = (info.get(f"overnightMarket{c}") for c in ("Price", "ChangePercent", "Time"))
-    if precio and pct is not None and epoch:
-        overnight_quotes[symbol] = (precio, pct, epoch)
+OVERNIGHT_PARAMS = {
+    "overnightPrice": "true",
+    "fields": "overnightMarketPrice,overnightMarketChangePercent,overnightMarketTime",
+}
+
+
+def _consultar_lote(data: Any, chunk: List[str], **extra: str) -> Dict[str, Dict[str, Any]]:
+    """Una consulta al endpoint de lote. Un rate-limit sale como
+    `RateLimitError`; cualquier otro fallo, como `ProviderError`."""
+    try:
+        payload = data.get_raw_json(BATCH_QUOTE_URL, params={"symbols": ",".join(chunk), "formatted": "false", **extra})
+    except YFRateLimitError as exc:
+        raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
+    except Exception as exc:
+        if "Too Many Requests" in str(exc) or "429" in str(exc):
+            raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
+        raise ProviderError(f"Fallo en la consulta por lote de Yahoo Finance: {exc}") from exc
+    return {
+        (r.get("symbol") or "").upper(): r
+        for r in ((payload or {}).get("quoteResponse") or {}).get("result") or []
+    }
+
+
+def actualizar_overnight(symbols: List[str]) -> None:
+    """Trae a `overnight_quotes` el último precio nocturno de `symbols`. Los que
+    no operaron de noche no traen dato y se omiten."""
+    from yfinance.data import YfData
+
+    data = YfData()
+    for i in range(0, len(symbols), BATCH_MAX_SYMBOLS):
+        for symbol, info in _consultar_lote(data, symbols[i:i + BATCH_MAX_SYMBOLS], **OVERNIGHT_PARAMS).items():
+            precio, pct, epoch = (info.get(f"overnightMarket{c}") for c in ("Price", "ChangePercent", "Time"))
+            if precio and pct is not None and epoch:
+                overnight_quotes[symbol] = (precio, pct, epoch)
 BATCH_MAX_SYMBOLS = 200
 
 # Fallback documentado (requisito Nº3): si el estado de mercado no mapea
@@ -189,39 +221,24 @@ class YahooFinanceLiveProvider(YahooFinanceProvider):
             stale_session_fallback=stale_session_fallback,
         )
 
-    def get_quotes_batch(self, symbols: List[str], overnight: bool = False) -> List[Quote]:
+    def get_quotes_batch(self, symbols: List[str]) -> List[Quote]:
         """Cotizaciones de varios símbolos con UNA consulta cada
         `BATCH_MAX_SYMBOLS` (endpoint de lote de Yahoo), en vez de una consulta
         pesada por símbolo como `get_quotes()`. Cada resultado pasa por el
         mismo `_quote_from_info()`, así que la selección de sesión y el cambio
         % son idénticos. Un símbolo sin datos se omite; un rate-limit se
-        relanza como `RateLimitError`. Con `overnight=True` la misma consulta
-        trae además el precio nocturno, que queda en `overnight_quotes`."""
+        relanza como `RateLimitError`."""
         from yfinance.data import YfData
 
         quotes: List[Quote] = []
         data = YfData()
-        extra = {"overnightPrice": "true"} if overnight else {}
         for i in range(0, len(symbols), BATCH_MAX_SYMBOLS):
             chunk = symbols[i:i + BATCH_MAX_SYMBOLS]
-            try:
-                payload = data.get_raw_json(BATCH_QUOTE_URL, params={"symbols": ",".join(chunk), "formatted": "false", **extra})
-            except YFRateLimitError as exc:
-                raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
-            except Exception as exc:
-                if "Too Many Requests" in str(exc) or "429" in str(exc):
-                    raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
-                raise ProviderError(f"Fallo en la consulta por lote de Yahoo Finance: {exc}") from exc
-            by_symbol = {
-                (r.get("symbol") or "").upper(): r
-                for r in ((payload or {}).get("quoteResponse") or {}).get("result") or []
-            }
+            by_symbol = _consultar_lote(data, chunk)
             for sym in chunk:
                 info = by_symbol.get(sym.upper())
                 if not info:
                     continue
-                if overnight:
-                    _guardar_overnight(sym, info)
                 try:
                     quotes.append(self._quote_from_info(sym, info))
                 except QuoteNotFoundError:

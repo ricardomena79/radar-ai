@@ -14,7 +14,7 @@ class _FakeYahoo:
     calls = []
     raise_rate_limit = False
 
-    def get_quotes_batch(self, symbols, overnight=False):
+    def get_quotes_batch(self, symbols):
         _FakeYahoo.calls.append(list(symbols))
         if _FakeYahoo.raise_rate_limit:
             raise RateLimitError("Too Many Requests")
@@ -27,6 +27,7 @@ def _estado_limpio(monkeypatch):
     _FakeYahoo.raise_rate_limit = False
     mv._reset_yahoo_shared_state()
     monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _FakeYahoo)
+    monkeypatch.setattr(mv.market_hours, "get_session", lambda *a: "regular")
     yield
     mv._reset_yahoo_shared_state()
 
@@ -43,6 +44,30 @@ def test_solo_se_piden_los_simbolos_que_faltan():
     r = mv._fetch_yahoo_chunk(["AAA", "BBB"])
     assert set(r) == {"AAA", "BBB"}
     assert _FakeYahoo.calls == [["AAA"], ["BBB"]]
+
+
+def test_de_noche_los_datos_ya_cerrados_duran_mas(monkeypatch):
+    monkeypatch.setattr(mv.market_hours, "get_session", lambda *a: "overnight")
+    mv._fetch_yahoo_chunk(["AAA"])
+    monkeypatch.setattr(mv, "YAHOO_QUOTE_TTL_SECONDS", 0.0)
+    mv._fetch_yahoo_chunk(["AAA"])
+    assert len(_FakeYahoo.calls) == 1
+
+
+def test_barrido_nocturno_respeta_el_intervalo_y_la_pausa(monkeypatch):
+    pedidos = []
+    monkeypatch.setattr(mv, "_overnight_scan_at", None)
+    monkeypatch.setattr(mv, "actualizar_overnight", lambda s: pedidos.append(len(s)))
+    mv._barrer_overnight([f"S{i}" for i in range(250)])
+    mv._barrer_overnight(["S1"])
+    assert sorted(pedidos) == [50, 200]
+
+    def _limite(s):
+        raise RateLimitError("429")
+    monkeypatch.setattr(mv, "_overnight_scan_at", None)
+    monkeypatch.setattr(mv, "actualizar_overnight", _limite)
+    mv._barrer_overnight(["S1"])
+    assert mv._yahoo_blocked()
 
 
 def test_vencido_el_ttl_se_vuelve_a_consultar(monkeypatch):

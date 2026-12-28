@@ -120,7 +120,7 @@ def test_nueva_informa_un_minimo(monkeypatch):
     rr.set_pool(sorted(rows + [{"symbol": "NEW", "name": "NEW", "price": 2.0, "change_pct": 195.0}], key=lambda r: -r["change_pct"]))
     _correr(1, desde=70)
     r = _fila("NEW")
-    assert r["rank"] == 12 and r["nueva_60s"] and r["mov_60s"] is None and r["mov_60s_minimo"] == 19
+    assert r["rank"] == 12 and r["nueva_30s"] and r["mov_30s"] is None and r["mov_30s_minimo"] == 19
     assert r["ritmo"] == "nueva" and r["early"]
 
 
@@ -130,7 +130,7 @@ def test_nueva_exige_que_la_foto_anterior_estuviera_completa():
     rr.set_pool([{"symbol": "NEW", "price": 2.0, "change_pct": 999.0}] + [dict(r) for r in rr._pool])
     _correr(1, desde=70)
     r = _fila("NEW")
-    assert not r["nueva_60s"] and r["ritmo"] is None and not r["early"]
+    assert not r["nueva_30s"] and r["ritmo"] is None and not r["early"]
 
 
 def test_no_toca_las_filas_de_mercado():
@@ -161,7 +161,7 @@ def test_fetch_reutiliza_el_carril_rapido_y_descarta_datos_viejos(monkeypatch, _
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             calls.append(list(syms))
             return [_Q("BRK-B", 5.0, 3.0), _Q("OLD", 1.0, 1.0, age_s=9999)]
 
@@ -177,13 +177,32 @@ def test_fetch_respeta_la_pausa_de_yahoo(monkeypatch, _yahoo):
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             calls.append(syms)
             raise RateLimitError("429")
 
     monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _P)
-    assert mv._radar_fetch(["AAA"]) is None and mv._yahoo_blocked()
-    assert mv._radar_fetch(["AAA"]) is None and len(calls) == 1
+    monkeypatch.setattr(mv, "actualizar_overnight", lambda syms: _P().get_quotes_batch(syms))
+    for sesion in ("regular", "overnight"):
+        mv._reset_yahoo_shared_state()
+        calls.clear()
+        monkeypatch.setattr(mv.market_hours, "get_session", lambda *a, s=sesion: s)
+        assert mv._radar_fetch(["AAA"]) is None and mv._yahoo_blocked()
+        assert mv._radar_fetch(["AAA"]) is None and len(calls) == 1
+
+
+def test_de_noche_el_radar_no_toca_la_cache_normal(monkeypatch, _yahoo):
+    import time
+    pedidos = []
+    monkeypatch.setattr(mv.market_hours, "get_session", lambda *a: "overnight")
+    monkeypatch.setattr(mv, "overnight_quotes", {})
+
+    def _act(syms):
+        pedidos.append(syms)
+        mv.overnight_quotes["BRK-B"] = (9.0, 3.0, time.time())
+    monkeypatch.setattr(mv, "actualizar_overnight", _act)
+    assert mv._radar_fetch(["BRK.B", "NADA"]) == {"BRK.B": (9.0, 3.0)}
+    assert pedidos == [["BRK-B", "NADA"]] and mv._yahoo_quote_cache == {}
 
 
 def test_de_noche_sigue_solo_las_que_operaron_esta_noche(monkeypatch, _yahoo):
@@ -193,11 +212,15 @@ def test_de_noche_sigue_solo_las_que_operaron_esta_noche(monkeypatch, _yahoo):
     monkeypatch.setattr(mv, "overnight_quotes", {
         "AAA": (2.0, 5.0, esta), "BRK-B": (9.0, 30.0, esta), "VIEJA": (1.0, 90.0, anterior), "ROTA": (1.0, 9999.0, esta)})
     noche = mv._overnight_vigentes(["AAA", "BRK.B", "VIEJA", "NADA"], ahora)
-    assert noche == {"AAA": (2.0, 5.0), "BRK.B": (9.0, 30.0)}
-    monkeypatch.setattr(mv, "_overnight_vigentes", lambda syms: {s: mv.overnight_quotes[s.replace(".", "-")][:2] for s in syms if s != "VIEJA"})
-    filas = [{"symbol": s, "price": 1.0, "change_pct": 70.0} for s in ("AAA", "BRK.B", "VIEJA", "ROTA")]
-    assert [(r["symbol"], r["change_pct"]) for r in mv._radar_pool_noche(filas)] == [("BRK.B", 30.0), ("AAA", 5.0)]
-    assert all(f["change_pct"] == 70.0 for f in filas)
+    assert {s: q[:2] for s, q in noche.items()} == {"AAA": (2.0, 5.0), "BRK.B": (9.0, 30.0)}
+
+
+def test_una_recien_llegada_deja_de_ser_nueva_a_los_30_s():
+    base = {"symbol": "NEW", "price": 2.0}
+    foto = {f"S{i}": (i, 1.0) for i in range(1, rr.POOL_SIZE + 1)}
+    assert rr._build_row(base, 61, foto, None, None)["early"]
+    r = rr._build_row(base, 61, {**foto, "NEW": (43, 2.0)}, foto, None)  # caso AMOD: ya retrocede
+    assert r["ritmo"] == "bajando" and not r["early"] and not r["sube_rapido"]
 
 
 def test_no_mide_con_la_lista_de_la_sesion_anterior():

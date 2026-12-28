@@ -116,7 +116,7 @@ def test_carril_rapido_actualiza_precio_cambio_y_grafico(monkeypatch):
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             calls.append(list(syms))
             return [_Q("AAA", 11.0, 10.0), _Q("BBB", 5.0, -2.0, age_s=999)]
 
@@ -139,7 +139,7 @@ def test_carril_rapido_actualiza_precio_cambio_y_grafico(monkeypatch):
 
 def test_carril_rapido_no_inventa_cambio_si_el_cierre_anterior_no_es_confiable(monkeypatch):
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             return [_Q("AAA", 11.0, 50.0)]
 
     monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _P)
@@ -154,7 +154,7 @@ def test_carril_rapido_respeta_la_pausa_y_activa_la_pausa_si_hay_rate_limit(monk
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             calls.append(syms)
             raise RateLimitError("429")
 
@@ -167,7 +167,7 @@ def test_carril_rapido_respeta_la_pausa_y_activa_la_pausa_si_hay_rate_limit(monk
 
 def test_carril_rapido_tambien_actualiza_mercado2(monkeypatch):
     class _P:
-        def get_quotes_batch(self, syms, overnight=False):
+        def get_quotes_batch(self, syms):
             return [_Q("AAA", 11.0, 10.0), _Q("ZZZ", 2.0, 2300.0)]
 
     monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _P)

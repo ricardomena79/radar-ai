@@ -14,14 +14,12 @@ Reglas de honestidad:
     historial todavía"), nunca 0.
   - Si Yahoo falla o está en pausa no se guarda foto: repetir la anterior haría
     pasar por "estable" algo que no se midió.
-  - Una acción que no estaba entre las `POOL_SIZE` se marca `nueva_60s`; lo que
-    subió es un MÍNIMO (`mov_60s_minimo`), porque su posición exacta no se conoce.
+  - Una acción que no estaba entre las `POOL_SIZE` hace 30 s se marca `nueva_30s`; lo
+    que subió es un MÍNIMO (`mov_30s_minimo`), porque su posición exacta no se conoce.
   - Al cambiar de sesión la historia se borra: cambia el cierre de referencia y
     las posiciones de antes y después no son comparables. Tampoco se mide con la
     lista de la sesión anterior: se espera la primera de la nueva.
-  - De noche la lista es la de las que más se mueven en la sesión nocturna
-    (contra el último cierre regular), no la de Mercado, que a esa hora sigue
-    mostrando el cambio del día ya cerrado.
+  - De noche solo entran las que ya operaron en la sesión nocturna.
 
 Ganar puestos no basta: abajo del ranking las acciones están muy juntas y una
 variación mínima mueve muchos puestos. Por eso las señales exigen además que el
@@ -50,10 +48,10 @@ ENABLED = os.environ.get("ATLAS_RADAR_ASCENSO_ENABLED", "true").strip().lower() 
 SAMPLE_SECONDS = _env_float("ATLAS_RADAR_ASCENSO_SAMPLE_SECONDS", 5.0)
 POOL_SIZE = int(_env_float("ATLAS_RADAR_ASCENSO_POOL", 200))
 FUERTE_POS_30S = int(_env_float("ATLAS_RADAR_ASCENSO_FUERTE_POS", 5))      # "5 posiciones en 30 segundos"
-MIN_PRECIO_60S_PCT = _env_float("ATLAS_RADAR_ASCENSO_MIN_PRECIO_PCT", 0.5)
+MIN_PRECIO_PCT = _env_float("ATLAS_RADAR_ASCENSO_MIN_PRECIO_PCT", 0.5)
 EARLY_FUERA_DEL_TOP = int(_env_float("ATLAS_RADAR_ASCENSO_EARLY_TOP", 10))  # "todavía no está arriba"
-EARLY_POS_60S = int(_env_float("ATLAS_RADAR_ASCENSO_EARLY_POS", 5))
-EARLY_PRECIO_60S_PCT = _env_float("ATLAS_RADAR_ASCENSO_EARLY_PRECIO_PCT", 1.0)
+EARLY_POS_30S = int(_env_float("ATLAS_RADAR_ASCENSO_EARLY_POS", 5))
+EARLY_PRECIO_30S_PCT = _env_float("ATLAS_RADAR_ASCENSO_EARLY_PRECIO_PCT", 1.0)
 LARGO_SECONDS = 600.0
 
 Sample = Tuple[float, Dict[str, Tuple[int, float]]]  # (reloj monotónico, símbolo -> (posición, precio))
@@ -125,40 +123,41 @@ def _build_row(base: Dict[str, Any], rank: int, ref30, ref60, ref600) -> Dict[st
 
     m30, m60, m600 = mov(ref30), mov(ref60), mov(ref600)
     p30, p60 = precio(ref30), precio(ref60)
-    # Solo es "nueva" si la foto de hace 60 s estaba completa: con menos de
+    # Las señales se miden en 30 s (2026-12-28, pedido explícito; antes 60 s).
+    # Solo es "nueva" si la foto de hace 30 s estaba completa: con menos de
     # POOL_SIZE acciones, faltar en ella no dice en qué puesto estaba.
-    nueva = ref60 is not None and sym not in ref60 and len(ref60) >= POOL_SIZE
+    nueva = ref30 is not None and sym not in ref30 and len(ref30) >= POOL_SIZE
     minimo = max(0, POOL_SIZE + 1 - rank) if nueva else None
 
     acelera = None if m30 is None or m60 is None else m30 > 0 and m30 > m60 - m30
     fuerte = bool(m30 is not None and m30 >= FUERTE_POS_30S and (p30 or 0) > 0
-                  and (p60 is None or p60 >= MIN_PRECIO_60S_PCT))
+                  and (p60 is None or p60 >= MIN_PRECIO_PCT))
     if fuerte:
         ritmo = "fuerte"
-    elif m60 is None:
+    elif m30 is None:
         ritmo = "nueva" if nueva else None
-    elif m60 > 0:
+    elif m30 > 0:
         ritmo = "subiendo"
-    elif m60 < 0:
+    elif m30 < 0:
         ritmo = "bajando"
     else:
         ritmo = "lento" if (m600 or 0) >= FUERTE_POS_30S else "estable"
 
     early = rank > EARLY_FUERA_DEL_TOP and (
-        (m60 is not None and m60 >= EARLY_POS_60S and (m30 or 0) > 0 and (p60 or 0) >= EARLY_PRECIO_60S_PCT)
+        (m30 is not None and m30 >= EARLY_POS_30S and (p30 or 0) >= EARLY_PRECIO_30S_PCT)
         or (nueva and minimo >= POOL_SIZE // 4)
     )
     # Fracción del camino hacia el puesto 1: pasar del 15 al 7 pesa más que del
     # 200 al 180, donde los puestos están pegados.
-    antes = ref60[sym][0] if m60 is not None else (POOL_SIZE + 1 if nueva else None)
+    antes = ref30[sym][0] if m30 is not None else (POOL_SIZE + 1 if nueva else None)
     impulso = round(math.log(antes / rank), 4) if antes else None
     return {
         **base, "rank": rank,
         "mov_30s": m30, "mov_60s": m60, "mov_10m": m600,
         "precio_30s_pct": p30, "precio_60s_pct": p60,
-        "nueva_60s": nueva, "mov_60s_minimo": minimo,
+        "nueva_30s": nueva, "mov_30s_minimo": minimo,
         "acelera": acelera, "ritmo": ritmo, "early": bool(early), "impulso": impulso,
-        "sube_rapido": bool((m60 or 0) > 0 and (p60 or 0) >= MIN_PRECIO_60S_PCT) or nueva,
+        "sube_rapido": bool((m30 or 0) > 0 and (p30 or 0) >= MIN_PRECIO_PCT) or fuerte or nueva,
     }
 
 

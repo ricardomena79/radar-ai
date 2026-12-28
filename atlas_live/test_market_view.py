@@ -86,6 +86,7 @@ def _patch(monkeypatch, universe_symbols, quotes_by_symbol, fail_on_calls=None, 
     monkeypatch.setattr(mv, "load_universe", lambda: universe_dict)
     monkeypatch.setattr(mv, "build_tradier_provider", lambda: provider)
     monkeypatch.setattr(mv, "normalize", _fake_normalize)
+    monkeypatch.setattr(mv, "_barrer_overnight", lambda syms: None)
     # Solo se fuerza la sesión "actual" (llamada sin `now`, usada por
     # `_run_cycle_body()` para decidir si el fallback puede activarse) --
     # la clasificación de sesión de un timestamp puntual (`get_session(now=...)`,
@@ -571,6 +572,36 @@ def test_overnight_top_100_mantiene_orden(monkeypatch):
     mv.run_market_cycle_once()
     rows = mv.get_market_snapshot()["rows"]
     assert [r["symbol"] for r in rows] == ["HIGH", "MID", "LOW"]
+
+
+def test_overnight_ordena_por_el_cambio_de_la_noche(monkeypatch):
+    import time
+    mv._last_known_by_symbol.clear()
+    now = datetime.now(timezone.utc)
+    quotes = {s: _FakeQuote(s, 10.0, pct, timestamp=now) for s, pct in (("DIA", 90.0), ("BAJA", 60.0), ("SUBE", 1.0), ("EXTREMA", 2.0))}
+    _patch(monkeypatch, list(quotes), {}, session="overnight", yahoo_quotes_by_symbol=quotes)
+    seg = time.time()
+    monkeypatch.setattr(mv, "overnight_quotes", {
+        "BAJA": (8.0, -20.0, seg - 10), "SUBE": (0.9, 30.0, seg - 9000), "EXTREMA": (90.0, 800.0, seg - 5)})
+    monkeypatch.setattr(mv, "_overnight_vigentes", lambda syms, now=None: {s: mv.overnight_quotes[s] for s in syms if s in mv.overnight_quotes})
+    pools = []
+    monkeypatch.setattr(mv.rank_radar, "set_pool", lambda filas, sesion=None: pools.append(([r["symbol"] for r in filas], sesion)))
+    mv.run_market_cycle_once()
+    snap = mv.get_market_snapshot()
+    # Primero las que operaron esta noche (aunque bajen); después la que no.
+    assert [r["symbol"] for r in snap["rows"]] == ["SUBE", "BAJA", "DIA"]
+    sube, baja, dia = snap["rows"]
+    assert (sube["price"], sube["change_pct"], sube["cambio_dia_pct"], sube["data_status"]) == (0.9, 30.0, 1.0, "STALE")
+    assert (baja["data_status"], baja["change_abs"]) == ("FRESCO", -2.0)
+    assert dia["change_pct"] == 90.0 and "cambio_dia_pct" not in dia
+    assert [r["symbol"] for r in snap["rows_mercado2"]] == ["EXTREMA"]
+    assert [r["symbol"] for r in snap["rows_micro"]] == ["SUBE"]
+    assert pools == [(["SUBE", "BAJA"], "overnight")]
+
+    mv.overnight_quotes["BAJA"] = (12.0, 20.0, seg)  # llega un precio nuevo por el Radar
+    mv._refrescar_filas_noche()
+    baja = mv.get_market_snapshot()["rows"][1]
+    assert (baja["price"], baja["change_pct"], baja["cambio_dia_pct"]) == (12.0, 20.0, 60.0)
 
 
 def test_overnight_no_duplica_ciclos(monkeypatch):
@@ -1116,7 +1147,7 @@ def test_yahoo_usa_get_quotes_batch_no_una_sesion_por_simbolo(monkeypatch):
     símbolo, `calls` tendría 85 entradas, no 3."""
     calls = []
 
-    def _fake_get_quotes(self, symbols, overnight=False):
+    def _fake_get_quotes(self, symbols):
         calls.append(list(symbols))
         return []
 

@@ -44,23 +44,21 @@ def test_una_consulta_por_cada_200_simbolos():
     assert len(quotes) == 450
 
 
-def test_de_noche_pide_y_guarda_el_precio_nocturno(monkeypatch):
+def test_el_precio_nocturno_va_en_una_consulta_aparte(monkeypatch):
     pedidos = []
-    info = {**_info("AAA"), "overnightMarketPrice": 3.19, "overnightMarketChangePercent": -24.8, "overnightMarketTime": 1798427953}
+    noche = {"symbol": "AAA", "overnightMarketPrice": 3.19, "overnightMarketChangePercent": -24.8, "overnightMarketTime": 1798427953}
 
     def _get(self, url, params=None, **kw):
         pedidos.append(params)
-        return {"quoteResponse": {"result": [info]}}
+        return {"quoteResponse": {"result": [noche, {"symbol": "SIN"}] if "overnightPrice" in params else [_info("AAA")]}}
 
     monkeypatch.setattr(_FakeData, "get_raw_json", _get)
     monkeypatch.setattr(ylp, "overnight_quotes", {})
-    p = ylp.YahooFinanceLiveProvider()
-    normal = p.get_quotes_batch(["AAA"])[0]
-    assert "overnightPrice" not in pedidos[0] and ylp.overnight_quotes == {}
-    noche = p.get_quotes_batch(["AAA"], overnight=True)[0]
+    ylp.YahooFinanceLiveProvider().get_quotes_batch(["AAA"])
+    assert "overnightPrice" not in pedidos[0] and ylp.overnight_quotes == {}  # la normal no cambia: conserva el after-hours
+    ylp.actualizar_overnight(["AAA", "SIN"])
     assert pedidos[1]["overnightPrice"] == "true"
     assert ylp.overnight_quotes == {"AAA": (3.19, -24.8, 1798427953)}
-    assert (noche.last_price, noche.change_percent) == (normal.last_price, normal.change_percent)  # Mercado no cambia
 
 
 def test_simbolo_sin_datos_se_omite():

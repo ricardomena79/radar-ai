@@ -498,6 +498,10 @@ Como siguiente prioridad, el usuario pidió reemplazar el panel "Calidad del Mer
 
 **Ampliación (mismo día, pedido explícito)**: la lista principal de Mercado muestra la flecha de posiciones en 30 s y el mismo destello verde. Solo pantalla: el orden no cambia. Con el Radar en pausa, o con su última medición de más de 60 s, no se muestran flechas.
 
-**Corrección 2026-12-28 (sesión nocturna)**: el Radar quedaba en pausa de noche por suponer que Yahoo no entrega precios nocturnos. Sí los entrega, si se pide `overnightPrice=true` (verificado en vivo). Ahora de noche sigue las 200 que más suben contra el último cierre regular, solo entre las que ya operaron esa noche. El dato viaja en la misma consulta del ciclo; se agrega una consulta de 200 símbolos cada 5 s. El orden de Mercado no cambia: de noche sigue mostrando el cambio del día cerrado, y por eso ahí no se muestran flechas.
+**Corrección 2026-12-28 (sesión nocturna)**: el Radar quedaba en pausa de noche por suponer que Yahoo no entrega precios nocturnos. Sí los entrega, si se pide `overnightPrice=true` (verificado en vivo). Ahora de noche sigue las 200 que más suben contra el último cierre regular, solo entre las que ya operaron esa noche. Es una consulta aparte (200 símbolos cada 5 s, y el universo cada 90 s): la respuesta con precio nocturno no trae el de after-hours, y unirlas alteró unas horas el precio nocturno de Mercado (ENLV 0,30 -> 1,395). Para no cargar más a Yahoo, de noche los datos ya cerrados se renuevan cada 15 min.
+
+**Mercado de noche 2026-12-28 (pedido explícito)**: entre 20:00 y 04:00 ET, Mercado, Mercado 2 y Mercado ≤ $1 ordenan por el cambio de la sesión nocturna contra el último cierre regular (mismo criterio, dato vigente). Las que no operaron esa noche van después, con su último cambio del día. Subida continua y Perdedoras siguen midiendo el día. 
+
+**Aceleración en 30 s 2026-12-28 (pedido explícito)**: la aceleración, los filtros "Subiendo más rápido" y "Perdiendo posiciones" y Early Momentum pasan de 60 a 30 segundos, con los mismos mínimos de puestos y precio. "Mov. rank" del Radar pasa a 60 s para no repetir el dato. Una acción es "nueva" solo sus primeros 30 s, así que ya no queda en Early Momentum mientras retrocede (caso AMOD).
 
 **Estado**: construido y probado con datos simulados. Falta su primera validación con el mercado abierto.

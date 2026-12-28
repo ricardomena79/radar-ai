@@ -632,8 +632,8 @@ function renderMercado() {
     : "sin cambios de lógica -- solo más rápido";
   const movimientos = _radarMovimientos();
   if (rows.length) {
+    if (_mercado.session_at_generation === "overnight") metaEl.textContent += " · subidas de esta noche, contra el último cierre";
     if (movimientos) metaEl.textContent += " · ↑↓ posiciones en 30 s";
-    else if (_radar && _radar.session === "overnight") metaEl.textContent += " · cambio del último día; lo que se mueve esta noche está en Radar de ascenso";
     else if (_radar && !_radar.activo) metaEl.textContent += " · flechas en pausa hasta el premarket";
   }
 
@@ -653,6 +653,14 @@ function renderMercado() {
   }
 
   listEl.innerHTML = _mercadoRowsHtml(filtered, movimientos);
+}
+
+/* De noche el % es el de la sesión nocturna: se aclara cuánto hizo la acción en
+ * el último día, o que esta noche todavía no operó. */
+function _mercadoNocheTxt(r) {
+  if (r.overnight_disponible) return r.cambio_dia_pct == null ? "" : ` · último día ${r.cambio_dia_pct > 0 ? "+" : ""}${r.cambio_dia_pct.toFixed(2)}%`;
+  if (_mercado.session_at_generation === "overnight" && r.session_dato) return " · sin operaciones esta noche";
+  return "";
 }
 
 /* `movimientos` (solo el ranking principal): símbolo -> fila del Radar de
@@ -682,7 +690,7 @@ function _mercadoRowsHtml(rows, movimientos = null) {
         <div class="mercado-logo">${_mercadoInitials(r.symbol)}</div>
         <div class="mercado-id">
           <div class="mercado-name">${r.name || r.symbol}</div>
-          <div class="mercado-ticker">${r.display_symbol || r.symbol}${r.ext_change_pct != null ? ` · ext ${r.ext_change_pct > 0 ? "+" : ""}${r.ext_change_pct.toFixed(2)}%` : ""}${r.ref_pct != null ? ` · lista ${r.ref_pct.toFixed(2)}%` : ""}</div>
+          <div class="mercado-ticker">${r.display_symbol || r.symbol}${r.ext_change_pct != null ? ` · ext ${r.ext_change_pct > 0 ? "+" : ""}${r.ext_change_pct.toFixed(2)}%` : ""}${r.ref_pct != null ? ` · lista ${r.ref_pct.toFixed(2)}%` : ""}${_mercadoNocheTxt(r)}</div>
         </div>
         <div class="mercado-price">${priceText}</div>
         <div class="mercado-change-pct">${changePctText}</div>
@@ -825,10 +833,9 @@ async function fetchRadar() {
 }
 
 /* Movimientos vigentes por símbolo, o `null` si el Radar está en pausa o su
- * última medición es vieja: mejor sin flechas que con flechas atrasadas. De
- * noche el Radar sigue otro ranking (el nocturno), así que tampoco aplican. */
+ * última medición es vieja: mejor sin flechas que con flechas atrasadas. */
 function _radarMovimientos() {
-  if (!_radar || !_radar.activo || _radar.session === "overnight" || !_radar.rows.length) return null;
+  if (!_radar || !_radar.activo || !_radar.rows.length) return null;
   if (Date.now() - new Date(_radar.generated_at).getTime() > RADAR_VENCE_MS) return null;
   return new Map(_radar.rows.map((r) => [r.symbol, r]));
 }
@@ -856,13 +863,13 @@ function _radarRowsHtml(rows) {
   const signo = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
   const cabecera = `
     <div class="radar-row radar-head">
-      <div>#</div><div>Ticker</div><div>Precio</div><div>Subida</div><div>Mov. rank<small>30 s</small></div><div>Aceleración<small>60 s</small></div>
+      <div>#</div><div>Ticker</div><div>Precio</div><div>Subida</div><div>Mov. rank<small>60 s</small></div><div>Aceleración<small>30 s</small></div>
     </div>`;
   return cabecera + rows.map((r) => {
     const diez = r.mov_10m ? ` · ${r.mov_10m > 0 ? "↑" : "↓"}${Math.abs(r.mov_10m)} en 10 min` : "";
-    const acel = r.nueva_60s
-      ? `<span class="mercado-up">↑ ${r.mov_60s_minimo}+</span>`
-      : `${_radarMov(r.mov_60s)}${r.acelera && r.sube_rapido ? " 🔥" : ""}`;
+    const acel = r.nueva_30s
+      ? `<span class="mercado-up">↑ ${r.mov_30s_minimo}+</span>`
+      : `${_radarMov(r.mov_30s)}${r.acelera && r.sube_rapido ? " 🔥" : ""}`;
     return `
       <div class="radar-row${_radarFlashAttrs(r.symbol)} data-symbol="${r.symbol}">
         <div class="radar-pos">${r.rank}</div>
@@ -872,8 +879,8 @@ function _radarRowsHtml(rows) {
         </div>
         <div class="mercado-price">${r.price.toFixed(r.price < 1 ? 4 : 2)}</div>
         <div class="mercado-change-pct"><span class="${r.change_pct >= 0 ? "mercado-up" : "mercado-down"}">${signo(r.change_pct)}</span></div>
-        <div class="radar-num">${_radarMov(r.mov_30s)}</div>
-        <div class="radar-num">${acel}<small>${r.precio_60s_pct != null ? `precio ${signo(r.precio_60s_pct)}` : ""}</small></div>
+        <div class="radar-num">${_radarMov(r.mov_60s)}</div>
+        <div class="radar-num">${acel}<small>${r.precio_30s_pct != null ? `precio ${signo(r.precio_30s_pct)}` : ""}</small></div>
       </div>`;
   }).join("");
 }
@@ -897,15 +904,15 @@ function renderRadar() {
 
   const early = rows.filter((r) => r.early).sort((a, b) => b.impulso - a.impulso).slice(0, 10);
   document.getElementById("radar-early").innerHTML = early.length ? _radarRowsHtml(early)
-    : vacio(_radar.activo && _radar.historial_s >= 60 ? "Ninguna acción cumple ahora." : "Necesita un minuto de datos con el mercado activo.");
+    : vacio(_radar.activo && _radar.historial_s >= 30 ? "Ninguna acción cumple ahora." : "Necesita 30 segundos de datos con el mercado activo.");
 
   let lista = rows, sinFilas = estado;
   if (_radarFiltro === "subiendo") {
     lista = rows.filter((r) => r.sube_rapido).sort((a, b) => b.impulso - a.impulso);
-    if (rows.length) sinFilas = "Ninguna acción está ganando posiciones con el precio al alza en el último minuto.";
+    if (rows.length) sinFilas = "Ninguna acción está ganando posiciones con el precio al alza en los últimos 30 segundos.";
   } else if (_radarFiltro === "perdiendo") {
-    lista = rows.filter((r) => r.mov_60s < 0).sort((a, b) => a.impulso - b.impulso);
-    if (rows.length) sinFilas = "Ninguna acción perdió posiciones en el último minuto.";
+    lista = rows.filter((r) => r.mov_30s < 0).sort((a, b) => a.impulso - b.impulso);
+    if (rows.length) sinFilas = "Ninguna acción perdió posiciones en los últimos 30 segundos.";
   }
   document.getElementById("radar-list").innerHTML = lista.length ? _radarRowsHtml(lista) : vacio(sinFilas);
 }
