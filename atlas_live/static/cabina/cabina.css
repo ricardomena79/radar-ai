@@ -231,6 +231,7 @@ body{
 .mercado-search{width:100%;padding:8px 11px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;margin-bottom:10px;background:var(--surface-2);color:var(--text);}
 .mercado-row{display:grid;grid-template-columns:26px 1fr 62px 56px 20px 56px;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--border);}
 .mercado-row:first-of-type{border-top:none;}
+.mercado-con-mov{grid-template-columns:26px 1fr 62px 64px 40px 20px 56px;border-radius:6px;}
 .mercado-logo{width:26px;height:26px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--text-dim);}
 .mercado-name{font-size:12.5px;font-weight:600;}
 .mercado-ticker{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:var(--text-faint);}

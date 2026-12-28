@@ -630,6 +630,11 @@ function renderMercado() {
   metaEl.textContent = _mercado.total_universe
     ? `${_mercado.total_universe} instrumentos · ${_mercadoAgeLabel(_mercado.generated_at)}`
     : "sin cambios de lógica -- solo más rápido";
+  const movimientos = _radarMovimientos();
+  if (rows.length) {
+    if (movimientos) metaEl.textContent += " · ↑↓ posiciones en 30 s";
+    else if (_radar && !_radar.activo) metaEl.textContent += " · flechas en pausa hasta el premarket";
+  }
 
   if (!rows.length) {
     listEl.innerHTML = `<div class="empty-state small">${_mercado.ultimo_error ? "Error: " + _mercado.ultimo_error : "Esperando el primer ciclo de Mercado..."}</div>`;
@@ -646,10 +651,12 @@ function renderMercado() {
     return;
   }
 
-  listEl.innerHTML = _mercadoRowsHtml(filtered);
+  listEl.innerHTML = _mercadoRowsHtml(filtered, movimientos);
 }
 
-function _mercadoRowsHtml(rows) {
+/* `movimientos` (solo el ranking principal): símbolo -> fila del Radar de
+ * ascenso. Agrega la flecha y el destello verde; nunca cambia el orden. */
+function _mercadoRowsHtml(rows, movimientos = null) {
   return rows.map((r) => {
     const isUp = (r.change_pct ?? 0) >= 0;
     const priceText = r.price != null ? r.price.toFixed(2) : "--";
@@ -670,7 +677,7 @@ function _mercadoRowsHtml(rows) {
     }
 
     return `
-      <div class="mercado-row" data-symbol="${r.symbol}">
+      <div class="mercado-row${movimientos ? " mercado-con-mov" : ""}${movimientos ? _radarFlashAttrs(r.symbol) : '"'} data-symbol="${r.symbol}">
         <div class="mercado-logo">${_mercadoInitials(r.symbol)}</div>
         <div class="mercado-id">
           <div class="mercado-name">${r.name || r.symbol}</div>
@@ -678,6 +685,7 @@ function _mercadoRowsHtml(rows) {
         </div>
         <div class="mercado-price">${priceText}</div>
         <div class="mercado-change-pct">${changePctText}</div>
+        ${movimientos ? `<div class="radar-num" title="Posiciones ganadas o perdidas en 30 segundos">${_radarMov(movimientos.get(r.symbol)?.mov_30s)}</div>` : ""}
         ${extIcon}
         ${_sparklineSvg(r.sparkline, isUp)}
       </div>`;
@@ -782,16 +790,20 @@ function renderPerdedoras() {
 
 /* Radar de ascenso (2026-12-27, pedido explícito): posiciones ganadas o
  * perdidas en 30 s, 60 s y 10 min, ya calculadas por el backend
- * (/api/radar-ascenso). Solo consulta mientras la sección está abierta. */
+ * (/api/radar-ascenso). Solo consulta con el Radar o Mercado abiertos: Mercado
+ * muestra las mismas flechas y el mismo destello en su lista. */
 const RADAR_POLL_MS = 2000;
 const RADAR_FLASH_MS = 2500;
+const RADAR_VENCE_MS = 60000;    // una medición más vieja ya no describe "los últimos 30 s"
 let _radar = null;
+let _radarLeido = 0;             // cuándo llegó la última lectura
 let _radarFiltro = "todas";
 let _radarFuertes = null;        // las que ya estaban en "fuerte" en la lectura anterior
 const _radarFlash = new Map();   // símbolo -> cuándo empezó a iluminarse
 
 async function fetchRadar() {
-  if (document.hidden || !document.getElementById("view-radar-ascenso").classList.contains("active")) return;
+  const abierta = (id) => document.getElementById(id).classList.contains("active");
+  if (document.hidden || !(abierta("view-radar-ascenso") || abierta("view-mercado"))) return;
   try {
     const res = await fetch("/api/radar-ascenso");
     if (!res.ok) throw new Error(res.status);
@@ -800,10 +812,30 @@ async function fetchRadar() {
     document.getElementById("radar-meta").textContent = "Sin conexión con Atlas: lo que se ve puede estar atrasado";
     return;
   }
+  // Tras una pausa (otra sección, pestaña oculta) no hay con qué comparar: sin
+  // esto se iluminarían de golpe todas las que ya venían acelerando.
+  if (Date.now() - _radarLeido > 5 * RADAR_POLL_MS) _radarFuertes = null;
+  _radarLeido = Date.now();
   const fuertes = new Set(_radar.rows.filter((r) => r.ritmo === "fuerte").map((r) => r.symbol));
   fuertes.forEach((s) => { if (_radarFuertes && !_radarFuertes.has(s)) _radarFlash.set(s, Date.now()); });
   _radarFuertes = fuertes;
-  renderRadar();
+  if (abierta("view-radar-ascenso")) renderRadar();
+  else renderMercado();
+}
+
+/* Movimientos vigentes por símbolo, o `null` si el Radar está en pausa o su
+ * última medición es vieja: mejor sin flechas que con flechas atrasadas. */
+function _radarMovimientos() {
+  if (!_radar || !_radar.activo || !_radar.rows.length) return null;
+  if (Date.now() - new Date(_radar.generated_at).getTime() > RADAR_VENCE_MS) return null;
+  return new Map(_radar.rows.map((r) => [r.symbol, r]));
+}
+
+/* Cierra el atributo class y, si la fila está iluminada, retoma la animación
+ * donde iba (la lista se redibuja entera en cada lectura). */
+function _radarFlashAttrs(symbol) {
+  const transcurrido = Date.now() - (_radarFlash.get(symbol) ?? -Infinity);
+  return transcurrido < RADAR_FLASH_MS ? ` radar-flash" style="animation-delay:-${transcurrido}ms"` : '"';
 }
 
 function _radarMov(n) {
@@ -819,21 +851,18 @@ const RADAR_RITMO = {
 };
 
 function _radarRowsHtml(rows) {
-  const ahora = Date.now();
   const signo = (v) => `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
   const cabecera = `
     <div class="radar-row radar-head">
       <div>#</div><div>Ticker</div><div>Precio</div><div>Subida</div><div>Mov. rank<small>30 s</small></div><div>Aceleración<small>60 s</small></div>
     </div>`;
   return cabecera + rows.map((r) => {
-    const transcurrido = ahora - (_radarFlash.get(r.symbol) ?? -Infinity);
-    const flash = transcurrido < RADAR_FLASH_MS;
     const diez = r.mov_10m ? ` · ${r.mov_10m > 0 ? "↑" : "↓"}${Math.abs(r.mov_10m)} en 10 min` : "";
     const acel = r.nueva_60s
       ? `<span class="mercado-up">↑ ${r.mov_60s_minimo}+</span>`
       : `${_radarMov(r.mov_60s)}${r.acelera && r.sube_rapido ? " 🔥" : ""}`;
     return `
-      <div class="radar-row${flash ? " radar-flash" : ""}"${flash ? ` style="animation-delay:-${transcurrido}ms"` : ""} data-symbol="${r.symbol}">
+      <div class="radar-row${_radarFlashAttrs(r.symbol)} data-symbol="${r.symbol}">
         <div class="radar-pos">${r.rank}</div>
         <div class="mercado-id">
           <div class="mercado-name">${r.symbol}</div>
@@ -890,12 +919,13 @@ function initRadarAscenso() {
     });
   });
   fetchRadar();
-  setInterval(fetchRadar, RADAR_POLL_MS);
 }
 
 function startMercadoPolling() {
   fetchMercado();
   setInterval(fetchMercado, MERCADO_POLL_MS);
+  fetchRadar();
+  setInterval(fetchRadar, RADAR_POLL_MS);
   const searchInput = document.getElementById("mercado-search");
   if (searchInput) {
     searchInput.addEventListener("input", () => {

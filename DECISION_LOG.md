@@ -496,4 +496,6 @@ Como siguiente prioridad, el usuario pidió reemplazar el panel "Calidad del Mer
 
 **Costo**: reutiliza los precios del carril rápido; agrega como máximo una consulta por lote a Yahoo cada 5 s y respeta la pausa compartida por rate-limit. Se apaga con `ATLAS_RADAR_ASCENSO_ENABLED=false`.
 
+**Ampliación (mismo día, pedido explícito)**: la lista principal de Mercado muestra la flecha de posiciones en 30 s y el mismo destello verde. Solo pantalla: el orden no cambia. Con el Radar en pausa, o con su última medición de más de 60 s, no se muestran flechas.
+
 **Estado**: construido y probado con datos simulados. Falta su primera validación con el mercado abierto.
