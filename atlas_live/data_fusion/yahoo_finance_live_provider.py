@@ -62,6 +62,19 @@ SOURCE_NAME = "yahoo_finance"
 # consulta, con los mismos campos que `.info` (regularMarketPrice,
 # preMarketPrice, postMarketPrice, marketState, ...). Ver `get_quotes_batch`.
 BATCH_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
+
+# Sesión nocturna (2026-12-28, verificado en vivo): Yahoo solo entrega
+# `overnightMarketPrice` si se pide `overnightPrice=true`. Se guarda aparte, y no
+# en `Quote.price_overnight`, porque ese campo cambia lo que elige el resolver de
+# todas las vistas: hoy solo lo usa el Radar de ascenso.
+# símbolo de Yahoo -> (precio, cambio % vs. último cierre regular, epoch)
+overnight_quotes: Dict[str, Tuple[float, float, int]] = {}
+
+
+def _guardar_overnight(symbol: str, info: Dict[str, Any]) -> None:
+    precio, pct, epoch = (info.get(f"overnightMarket{c}") for c in ("Price", "ChangePercent", "Time"))
+    if precio and pct is not None and epoch:
+        overnight_quotes[symbol] = (precio, pct, epoch)
 BATCH_MAX_SYMBOLS = 200
 
 # Fallback documentado (requisito Nº3): si el estado de mercado no mapea
@@ -176,21 +189,23 @@ class YahooFinanceLiveProvider(YahooFinanceProvider):
             stale_session_fallback=stale_session_fallback,
         )
 
-    def get_quotes_batch(self, symbols: List[str]) -> List[Quote]:
+    def get_quotes_batch(self, symbols: List[str], overnight: bool = False) -> List[Quote]:
         """Cotizaciones de varios símbolos con UNA consulta cada
         `BATCH_MAX_SYMBOLS` (endpoint de lote de Yahoo), en vez de una consulta
         pesada por símbolo como `get_quotes()`. Cada resultado pasa por el
         mismo `_quote_from_info()`, así que la selección de sesión y el cambio
         % son idénticos. Un símbolo sin datos se omite; un rate-limit se
-        relanza como `RateLimitError`."""
+        relanza como `RateLimitError`. Con `overnight=True` la misma consulta
+        trae además el precio nocturno, que queda en `overnight_quotes`."""
         from yfinance.data import YfData
 
         quotes: List[Quote] = []
         data = YfData()
+        extra = {"overnightPrice": "true"} if overnight else {}
         for i in range(0, len(symbols), BATCH_MAX_SYMBOLS):
             chunk = symbols[i:i + BATCH_MAX_SYMBOLS]
             try:
-                payload = data.get_raw_json(BATCH_QUOTE_URL, params={"symbols": ",".join(chunk), "formatted": "false"})
+                payload = data.get_raw_json(BATCH_QUOTE_URL, params={"symbols": ",".join(chunk), "formatted": "false", **extra})
             except YFRateLimitError as exc:
                 raise RateLimitError(f"Yahoo Finance devolvió rate-limit en la consulta por lote: {exc}") from exc
             except Exception as exc:
@@ -205,6 +220,8 @@ class YahooFinanceLiveProvider(YahooFinanceProvider):
                 info = by_symbol.get(sym.upper())
                 if not info:
                     continue
+                if overnight:
+                    _guardar_overnight(sym, info)
                 try:
                     quotes.append(self._quote_from_info(sym, info))
                 except QuoteNotFoundError:

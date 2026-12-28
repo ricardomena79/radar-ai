@@ -498,4 +498,6 @@ Como siguiente prioridad, el usuario pidió reemplazar el panel "Calidad del Mer
 
 **Ampliación (mismo día, pedido explícito)**: la lista principal de Mercado muestra la flecha de posiciones en 30 s y el mismo destello verde. Solo pantalla: el orden no cambia. Con el Radar en pausa, o con su última medición de más de 60 s, no se muestran flechas.
 
+**Corrección 2026-12-28 (sesión nocturna)**: el Radar quedaba en pausa de noche por suponer que Yahoo no entrega precios nocturnos. Sí los entrega, si se pide `overnightPrice=true` (verificado en vivo). Ahora de noche sigue las 200 que más suben contra el último cierre regular, solo entre las que ya operaron esa noche. El dato viaja en la misma consulta del ciclo; se agrega una consulta de 200 símbolos cada 5 s. El orden de Mercado no cambia: de noche sigue mostrando el cambio del día cerrado, y por eso ahí no se muestran flechas.
+
 **Estado**: construido y probado con datos simulados. Falta su primera validación con el mercado abierto.

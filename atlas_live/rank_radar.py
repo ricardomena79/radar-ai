@@ -17,7 +17,11 @@ Reglas de honestidad:
   - Una acción que no estaba entre las `POOL_SIZE` se marca `nueva_60s`; lo que
     subió es un MÍNIMO (`mov_60s_minimo`), porque su posición exacta no se conoce.
   - Al cambiar de sesión la historia se borra: cambia el cierre de referencia y
-    las posiciones de antes y después no son comparables.
+    las posiciones de antes y después no son comparables. Tampoco se mide con la
+    lista de la sesión anterior: se espera la primera de la nueva.
+  - De noche la lista es la de las que más se mueven en la sesión nocturna
+    (contra el último cierre regular), no la de Mercado, que a esa hora sigue
+    mostrando el cambio del día ya cerrado.
 
 Ganar puestos no basta: abajo del ranking las acciones están muy juntas y una
 variación mínima mueve muchos puestos. Por eso las señales exigen además que el
@@ -58,6 +62,7 @@ _lock = threading.Lock()
 _pool: List[Dict[str, Any]] = []
 _history: Deque[Sample] = deque()
 _session: Optional[str] = None
+_pool_session: Optional[str] = None  # sesión de la lista; `None` = no declarada
 _snapshot: Dict[str, Any] = {}
 
 
@@ -69,8 +74,9 @@ def _empty_snapshot() -> Dict[str, Any]:
 
 
 def reset() -> None:
-    global _session
+    global _session, _pool_session
     with _lock:
+        _pool_session = None
         _pool.clear()
         _history.clear()
         _session = None
@@ -81,15 +87,17 @@ def reset() -> None:
 reset()
 
 
-def set_pool(rows: List[Dict[str, Any]]) -> None:
+def set_pool(rows: List[Dict[str, Any]], session: Optional[str] = None) -> None:
     """Las primeras del último ciclo de Mercado, ya ordenadas. Copia lo justo:
     nunca toca las filas de Mercado."""
     nuevo = [
         {"symbol": r["symbol"], "name": r.get("name") or r["symbol"], "price": r["price"], "change_pct": r["change_pct"]}
         for r in rows if r.get("price") and r.get("change_pct") is not None
     ][:POOL_SIZE]
+    global _pool_session
     with _lock:
         _pool[:] = nuevo
+        _pool_session = session
 
 
 def pool_symbols() -> List[str]:
@@ -166,7 +174,7 @@ def tick(session: Optional[str], active: bool, fetch: Callable[[List[str]], Opti
             _session = session
             _snapshot.update(session=session, rows=[], historial_s=0, generated_at=None)
         _snapshot["activo"] = bool(active)
-        symbols = [r["symbol"] for r in _pool]
+        symbols = [r["symbol"] for r in _pool] if _pool_session in (None, session) else []
     if not active or not symbols:
         return False
     quotes = fetch(symbols)

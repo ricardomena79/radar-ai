@@ -161,7 +161,7 @@ def test_fetch_reutiliza_el_carril_rapido_y_descarta_datos_viejos(monkeypatch, _
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms):
+        def get_quotes_batch(self, syms, overnight=False):
             calls.append(list(syms))
             return [_Q("BRK-B", 5.0, 3.0), _Q("OLD", 1.0, 1.0, age_s=9999)]
 
@@ -177,13 +177,35 @@ def test_fetch_respeta_la_pausa_de_yahoo(monkeypatch, _yahoo):
     calls = []
 
     class _P:
-        def get_quotes_batch(self, syms):
+        def get_quotes_batch(self, syms, overnight=False):
             calls.append(syms)
             raise RateLimitError("429")
 
     monkeypatch.setattr(mv, "YahooFinanceLiveProvider", _P)
     assert mv._radar_fetch(["AAA"]) is None and mv._yahoo_blocked()
     assert mv._radar_fetch(["AAA"]) is None and len(calls) == 1
+
+
+def test_de_noche_sigue_solo_las_que_operaron_esta_noche(monkeypatch, _yahoo):
+    from datetime import datetime, timezone
+    ahora = datetime(2026, 12, 29, 6, 0, tzinfo=timezone.utc)  # 01:00 de Nueva York
+    esta, anterior = ahora.timestamp() - 60, ahora.timestamp() - 86400
+    monkeypatch.setattr(mv, "overnight_quotes", {
+        "AAA": (2.0, 5.0, esta), "BRK-B": (9.0, 30.0, esta), "VIEJA": (1.0, 90.0, anterior), "ROTA": (1.0, 9999.0, esta)})
+    noche = mv._overnight_vigentes(["AAA", "BRK.B", "VIEJA", "NADA"], ahora)
+    assert noche == {"AAA": (2.0, 5.0), "BRK.B": (9.0, 30.0)}
+    monkeypatch.setattr(mv, "_overnight_vigentes", lambda syms: {s: mv.overnight_quotes[s.replace(".", "-")][:2] for s in syms if s != "VIEJA"})
+    filas = [{"symbol": s, "price": 1.0, "change_pct": 70.0} for s in ("AAA", "BRK.B", "VIEJA", "ROTA")]
+    assert [(r["symbol"], r["change_pct"]) for r in mv._radar_pool_noche(filas)] == [("BRK.B", 30.0), ("AAA", 5.0)]
+    assert all(f["change_pct"] == 70.0 for f in filas)
+
+
+def test_no_mide_con_la_lista_de_la_sesion_anterior():
+    fila = {"symbol": "AAA", "name": "AAA", "price": 1.0, "change_pct": 5.0}
+    rr.set_pool([fila], "afterhours")
+    assert not rr.tick("overnight", True, lambda s: {"AAA": (1.0, 5.0)}, now=0.0)
+    rr.set_pool([fila], "overnight")
+    assert rr.tick("overnight", True, lambda s: {"AAA": (1.0, 5.0)}, now=5.0)
 
 
 def test_endpoint_solo_lee_el_snapshot():

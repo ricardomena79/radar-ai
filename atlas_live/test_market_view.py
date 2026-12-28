@@ -1116,7 +1116,7 @@ def test_yahoo_usa_get_quotes_batch_no_una_sesion_por_simbolo(monkeypatch):
     símbolo, `calls` tendría 85 entradas, no 3."""
     calls = []
 
-    def _fake_get_quotes(self, symbols):
+    def _fake_get_quotes(self, symbols, overnight=False):
         calls.append(list(symbols))
         return []
 

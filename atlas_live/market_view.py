@@ -57,7 +57,7 @@ from atlas_live.data_fusion.multi_source_resolver import (
     resolver_mejor_precio,
 )
 from atlas_live.data_fusion.universe_quotes import build_tradier_provider
-from atlas_live.data_fusion.yahoo_finance_live_provider import YahooFinanceLiveProvider
+from atlas_live.data_fusion.yahoo_finance_live_provider import YahooFinanceLiveProvider, overnight_quotes
 from atlas_live.memory import market_hours
 
 
@@ -541,11 +541,12 @@ def _attach_spark(rows: List[Dict[str, Any]]) -> None:
 # cotización de Yahoo hasta 90 s para no castigar a Yahoo con ~11.000
 # símbolos; este hilo aparte pide cada `FAST_SECONDS` solo las filas que se
 # muestran (una consulta por lote) y actualiza precio, cambio % y gráfico de
-# esas filas en el snapshot. Solo en premarket, regular y after-hours (de
-# noche Yahoo no entrega precios nuevos).
+# esas filas en el snapshot. Solo en premarket, regular y after-hours
+# (de noche Mercado muestra el cambio del día ya cerrado).
 FAST_ENABLED = _env_bool("ATLAS_MERCADO_FAST_ENABLED", True)
 FAST_SECONDS = _env_float("ATLAS_MERCADO_FAST_SECONDS", 3.0)
 FAST_SESSIONS = ("premarket", "regular", "afterhours")
+RADAR_SESSIONS = FAST_SESSIONS + ("overnight",)  # la noche sí se mueve: ver `_overnight_vigentes`
 _fast_thread: Optional[threading.Thread] = None
 _radar_thread: Optional[threading.Thread] = None
 
@@ -672,6 +673,42 @@ def _fast_loop() -> None:
             break
 
 
+def _yahoo_batch(symbols: List[str]) -> List[Any]:
+    """Consulta por lote; de noche pide también el precio nocturno, en la misma
+    llamada."""
+    provider = YahooFinanceLiveProvider()
+    if market_hours.get_session() == "overnight":
+        return provider.get_quotes_batch(symbols, overnight=True)
+    return provider.get_quotes_batch(symbols)
+
+
+def _overnight_vigentes(symbols: List[str], now: Optional[datetime] = None) -> Dict[str, Tuple[float, float]]:
+    """`{símbolo: (precio, cambio %)}` de las que YA operaron en esta noche. Un
+    precio de una noche anterior nunca cuenta."""
+    et = (now or datetime.now(timezone.utc)).astimezone(market_hours.EASTERN)
+    inicio = et.replace(hour=20, minute=0, second=0, microsecond=0)
+    if et < inicio:
+        inicio -= timedelta(days=1)
+    desde = inicio.timestamp()
+    out: Dict[str, Tuple[float, float]] = {}
+    for s in symbols:
+        q = overnight_quotes.get(s.replace(".", "-"))
+        if q is not None and q[2] >= desde:
+            out[s] = (q[0], q[1])
+    return out
+
+
+def _radar_pool_noche(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Las que más suben en la sesión nocturna, contra el último cierre
+    regular. Copias: las filas de Mercado no se tocan."""
+    noche = _overnight_vigentes([r["symbol"] for r in rows])
+    movidas = [
+        {**r, "price": noche[r["symbol"]][0], "change_pct": noche[r["symbol"]][1]}
+        for r in rows if r["symbol"] in noche and noche[r["symbol"]][1] <= MERCADO2_UMBRAL_PCT
+    ]
+    return sorted(movidas, key=lambda r: -r["change_pct"])[:rank_radar.POOL_SIZE]
+
+
 def _radar_fetch(symbols: List[str]) -> Optional[Dict[str, Tuple[float, float]]]:
     """Precio y cambio % frescos para el Radar de ascenso. Reutiliza lo que el
     carril rápido acaba de traer y consulta a Yahoo solo por el resto. `None` si
@@ -689,7 +726,7 @@ def _radar_fetch(symbols: List[str]) -> Optional[Dict[str, Tuple[float, float]]]
     missing = [y for y in by_query if y not in quotes]
     if missing:
         try:
-            nuevos = YahooFinanceLiveProvider().get_quotes_batch(missing)
+            nuevos = _yahoo_batch(missing)
         except RateLimitError:
             yahoo_shared_pause.trigger()
             return None
@@ -701,6 +738,8 @@ def _radar_fetch(symbols: List[str]) -> Optional[Dict[str, Tuple[float, float]]]
                 _yahoo_quote_cache[q.symbol] = (fetched_at, q)
         quotes.update({q.symbol: q for q in nuevos})
     session = market_hours.get_session()
+    if session == "overnight":
+        return _overnight_vigentes(symbols)
     now_utc = datetime.now(timezone.utc)
     out: Dict[str, Tuple[float, float]] = {}
     for ysym, quote in quotes.items():
@@ -715,7 +754,7 @@ def _radar_loop() -> None:
         started = time.monotonic()
         try:
             session = market_hours.get_session()
-            rank_radar.tick(session, session in FAST_SESSIONS, _radar_fetch)
+            rank_radar.tick(session, session in RADAR_SESSIONS, _radar_fetch)
         except Exception:
             pass
         if _stop.wait(max(0.5, rank_radar.SAMPLE_SECONDS - (time.monotonic() - started))):
@@ -752,9 +791,8 @@ def _fetch_yahoo_chunk(symbols: List[str]) -> Dict[str, Any]:
             return result
         raise RateLimitError("Yahoo en pausa tras un rate-limit reciente -- no se consulta la red")
 
-    provider = YahooFinanceLiveProvider()
     try:
-        quotes = provider.get_quotes_batch(missing)
+        quotes = _yahoo_batch(missing)
     except RateLimitError:
         yahoo_shared_pause.trigger()
         if result:
@@ -1175,7 +1213,11 @@ def _run_cycle_body(symbols_override: Optional[List[str]] = None) -> float:
     # Radar de ascenso (2026-12-27, pedido explícito): recibe las primeras del
     # ranking ya ordenado para seguir sus posiciones; no lo modifica.
     try:
-        rank_radar.set_pool([r for r in rows[:rank_radar.POOL_SIZE] if _bucket(r) == 0])
+        if session_now == "overnight":
+            candidatas = _radar_pool_noche(rows + rows_mercado2)
+        else:
+            candidatas = [r for r in rows[:rank_radar.POOL_SIZE] if _bucket(r) == 0]
+        rank_radar.set_pool(candidatas, session_now)
     except Exception:
         pass  # es solo seguimiento: nunca puede tumbar el ciclo de Mercado
     # Estables (2026-12-10, pedido explícito): las 10 que suben más parejo desde

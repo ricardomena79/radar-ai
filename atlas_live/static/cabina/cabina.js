@@ -633,6 +633,7 @@ function renderMercado() {
   const movimientos = _radarMovimientos();
   if (rows.length) {
     if (movimientos) metaEl.textContent += " · ↑↓ posiciones en 30 s";
+    else if (_radar && _radar.session === "overnight") metaEl.textContent += " · cambio del último día; lo que se mueve esta noche está en Radar de ascenso";
     else if (_radar && !_radar.activo) metaEl.textContent += " · flechas en pausa hasta el premarket";
   }
 
@@ -824,9 +825,10 @@ async function fetchRadar() {
 }
 
 /* Movimientos vigentes por símbolo, o `null` si el Radar está en pausa o su
- * última medición es vieja: mejor sin flechas que con flechas atrasadas. */
+ * última medición es vieja: mejor sin flechas que con flechas atrasadas. De
+ * noche el Radar sigue otro ranking (el nocturno), así que tampoco aplican. */
 function _radarMovimientos() {
-  if (!_radar || !_radar.activo || !_radar.rows.length) return null;
+  if (!_radar || !_radar.activo || _radar.session === "overnight" || !_radar.rows.length) return null;
   if (Date.now() - new Date(_radar.generated_at).getTime() > RADAR_VENCE_MS) return null;
   return new Map(_radar.rows.map((r) => [r.symbol, r]));
 }
@@ -880,14 +882,15 @@ function renderRadar() {
   if (!_radar) return;
   const vacio = (t) => `<div class="empty-state small">${t}</div>`;
   const rows = _radar.rows;
-  const sesiones = { closed: "mercado cerrado", overnight: "sesión nocturna" };
+  const sesiones = { closed: "mercado cerrado" };
   let estado;
-  if (!_radar.activo) estado = `En pausa: ${sesiones[_radar.session] || "esperando la sesión"}. Funciona en premarket, horario regular y after-hours.`;
+  if (!_radar.activo) estado = `En pausa: ${sesiones[_radar.session] || "esperando la sesión"}. Funciona en premarket, horario regular, after-hours y sesión nocturna.`;
   else if (!rows.length) estado = "Esperando el primer ciclo de Mercado...";
   else {
     const min = _radar.historial_s < 60 ? ` · juntando historial (${_radar.historial_s} de 60 s)` : "";
     const after = _radar.session === "afterhours" ? " · en after-hours el ranking usa el cambio del día ya cerrado, así que casi no se mueve" : "";
-    estado = `${rows.length} primeras del ranking · ${_mercadoAgeLabel(_radar.generated_at)}${min}${after}`;
+    const lista = _radar.session === "overnight" ? "que más suben esta noche (contra el último cierre)" : "primeras del ranking";
+    estado = `${rows.length} ${lista} · ${_mercadoAgeLabel(_radar.generated_at)}${min}${after}`;
   }
   document.getElementById("radar-meta").textContent = estado;
   document.getElementById("radar-early-sub").textContent = `fuera de las ${_radar.fuera_del_top} primeras, pero avanzando con fuerza`;
